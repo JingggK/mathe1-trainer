@@ -1,0 +1,47 @@
+import { R, C, F, T, W, X, L, fig, mc, num, code, gap, ord } from './h.js';
+export default { id: 'programm', t: 'Entscheiden, Wiederholen, Zeichnen', sub: 'if, for und Diagramme', lessons: [
+{ t: 'if: Wenn, dann, sonst', b: [
+ 'Mit «if» führt MATLAB Zeilen nur aus, **wenn** eine Bedingung stimmt. Am Schluss steht immer «end».',
+ C("SN = 78;\nTest = 78;\nif SN == Test\n    disp('Probe erfolgreich')\n    P = 1;\nelse\n    disp('Probe nicht erfolgreich')\n    P = 0;\nend", { run: 1 }),
+ '«disp(…)» zeigt Text an. Text steht in einfachen Anführungszeichen. Mehrere Fälle prüfst du mit «elseif».',
+ C("x = -3;\nif x > 0\n    disp('positiv')\nelseif x < 0\n    disp('negativ')\nelse\n    disp('null')\nend", { run: 1 }),
+ X('Dieses „Probe“-Muster gibt es in fast jeder Klausuraufgabe. Meist ist genau die **Bedingung hinter «if»** die Lücke.'),
+ gap('Ergänze die Bedingung: Es soll geprüft werden, ob «SN» gleich «Sn(N)» ist.', "if ⟦SN == Sn(N)⟧\n    disp('Probe erfolgreich')\nend", { s: "N = 4\nSn = [1; 3; 6; 10]\nSN = 9", w: 'Zum Vergleichen immer zwei Gleichheitszeichen.' }),
+ ord('Bringe die Zeilen in die richtige Reihenfolge.', ['if a == b', "    disp('gleich')", 'else', "    disp('verschieden')", 'end'], 'if → Dann-Teil → else → Sonst-Teil → end.') ] },
+{ t: 'for: Etwas wiederholen', b: [
+ 'Eine «for»-Schleife wiederholt Zeilen. Die **Laufvariable** nimmt nacheinander alle Werte der Reihe an.',
+ C('s = 0;\nfor k = 1:4\n    s = s + k\nend', { run: 1 }),
+ 'Durchlauf für Durchlauf: k = 1, 2, 3, 4. «s» wächst dabei auf 1, 3, 6, 10.',
+ 'In Matrizen füllst du so Spalte für Spalte. Hier ist jede Spalte das Doppelte der vorigen:',
+ C('xt = zeros(2,4);\nx0 = [1; 3];\nfor t = 1:4\n    if t > 1\n        xt(:,t) = 2*xt(:,t-1);\n    else\n        xt(:,t) = 2*x0;\n    end\nend\nxt', { run: 1 }),
+ X('Genau diese Schleife ist das Herz von **Aufgabe 6**. Nur steht dort statt der 2 die Matrix «A».'),
+ T('Warum das «if t > 1»? Beim ersten Durchlauf gibt es noch keine vorherige Spalte: «xt(:,0)» wäre ein Fehler.'),
+ gap('Die Schleife soll über alle Perioden 1 bis «n» laufen. Ergänze.', 'for t = ⟦1:n⟧\n    xt(:,t) = A*x0;\nend', { s: 'n = 8\nA = [2 0; 0 2]\nx0 = [1; 3]\nxt = zeros(2,8)' }),
+ num('Welchen Wert hat «p» am Ende? «p = 1; for k = 1:3, p = p*2; end»', 8, '2^3', 'Dreimal verdoppeln: 2, 4, 8.'),
+ gap('Fülle die Lücke: Spalte t entsteht aus der **vorherigen** Spalte mal «A».', 'xt(:,t) = ⟦A*xt(:,t-1)⟧;', { s: 'A = [1 2; 3 4]\nxt = [1 5 7; 2 6 8]\nt = 3', w: '«t-1» ist die Periode davor, «:» nimmt beide Zeilen.' }) ] },
+{ t: 'Das Gerüst jedes Diagramms', b: [
+ 'Jedes Diagramm beginnt gleich:',
+ C("figure(1)      % Fenster 1 öffnen\nclf            % leeren\nhold on        % mehrere Dinge übereinander\ngrid on        % Gitter\nxlabel('n')    % Achsen beschriften\nylabel('S_n')\ntitle('Folge der Teilsummen')", { out: false }),
+ L('Ohne «hold on» löscht jede neue Kurve die alte.', '«axis([xmin xmax ymin ymax])» legt den Ausschnitt fest.', '«axis square» macht das Bild quadratisch.', '«legend(…)» beschriftet die Kurven in der Reihenfolge, in der sie gezeichnet wurden.', '«subplot(2,1,1)» teilt das Fenster: 2 Zeilen, 1 Spalte, Feld 1.'),
+ mc('Du zeichnest zwei Kurven, siehst aber nur die zweite. Was fehlt?', ['«hold on»', '«grid on»', '«clear»'], 'Mit «hold on» bleibt die erste Kurve stehen.') ] },
+{ t: 'Der richtige Zeichenbefehl', b: [
+ 'Welchen Befehl du brauchst, hängt davon ab, **was** du zeichnest:',
+ L("**«stem(n,Sn,'filled')»** einzelne Werte als Stäbchen (Folgen, Summen)", "**«plot(x,y)»** Punkte aus zwei Zahlenlisten verbinden", "**«fplot(f(x),[a b])»** eine **symbolische Funktion** von a bis b", "**«quiver(0,0,u,v)»** ein Pfeil vom Ursprung (komplexe Zahlen, Vektoren in 2D)", "**«quiver3(0,0,0,u,v,w)»** ein Pfeil in 3D", '**«xline(a)» und «yline(b)»** senkrechte und waagerechte Linien'),
+ fig('stem', { d: [[1, 1], [2, 3], [3, 6], [4, 10], [5, 15]], cap: "stem(n,Sn,'filled')" }),
+ fig('fn', { f: [(x) => x ** 3 - x], x: [-1.6, 1.6], y: [-1.6, 1.6], cap: 'fplot(f(x),[-1.6 1.6]) für f(x) = x³ − x' }),
+ 'Zusätze hängst du hinten an, immer als Paar aus Name und Wert:',
+ C("syms x\nfplot(x^3 - x,[-2 2],'LineWidth',2)", { out: false }),
+ W("Bei Pfeilen gehört **«'AutoScale','off'»** dazu. Sonst verkürzt MATLAB die Pfeile, und die Länge stimmt nicht."),
+ code("Zeichne «Sn» gegen «n» als gefüllten Stem-Plot und speichere ihn in «s4».", "s4 = stem(n,Sn,'filled')", { s: "n = (1:5)'\nSn = cumsum(n)", w: 'Reihenfolge: erst waagerecht (n), dann senkrecht (Sn).' }),
+ code('Zeichne «f(x)» von 0 bis 2 mit Linienbreite 2.', "fplot(f(x),[0 2],'LineWidth',2)", { s: 'syms x real\nf(x) = x^2' }),
+ code('Zeichne «x0» (zwei Einträge) als Pfeil vom Ursprung, ohne automatische Skalierung.', "quiver(0,0,x0(1),x0(2),'AutoScale','off')", { s: 'x0 = sym([1; 3])', w: 'Die ersten beiden Zahlen sind der Startpunkt, die nächsten beiden die Pfeilspitze relativ dazu.' }),
+ mc('Welcher Befehl passt zu einer **symbolischen** Funktion «f(x)»?', ['«fplot»', '«stem»', '«quiver»'], '«fplot» braucht nur die Funktion und einen Bereich, keine Zahlenliste.') ] },
+], test: [
+ gap('Ergänze die Bedingung: „wenn der Rang «RangL» gleich «n» ist“.', "if ⟦RangL == n⟧\n    disp('eindeutig lösbar')\nend", { s: 'RangL = 2\nn = 3' }),
+ mc('Womit endet jedes «if» und jedes «for»?', ['«end»', '«stop»', '«}»'], ''),
+ num('«s = 0; for k = 1:5, s = s + 2; end». Was ist «s»?', 10, '5*2', 'Fünfmal 2 dazu.'),
+ code('Zeichne «an» gegen «n» als gefüllten Stem-Plot und speichere ihn in «s3».', "s3 = stem(n,an,'filled')", { s: "n = (1:4)'\nan = n.^2" }),
+ mc('Wofür steht «subplot(2,1,2)»?', ['Zweites Feld bei 2 Zeilen und 1 Spalte', 'Zwei Fenster mit je einem Bild', 'Bild 2 von 21'], 'Reihenfolge: Zeilen, Spalten, Feldnummer.'),
+ gap('Vervollständige die Schleife über alle Einträge von «xe».', 'for k = ⟦1:length(xe)⟧\n    disp(xe(k))\nend', { s: 'xe = [4; 5; 6]' }),
+ code('Zeichne eine senkrechte Linie bei x = 2.', 'xline(2)'),
+ ord('Ordne: Diagramm mit zwei Kurven.', ['figure(1)', 'clf', 'hold on', 'plot(x,y1)', "legend('y1')"], 'Fenster öffnen, leeren, festhalten, zeichnen, beschriften.') ] };
