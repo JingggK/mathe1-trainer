@@ -1,4 +1,4 @@
-import { R, C, F, T, W, X, L, fig, mc, num, code, gap, ord } from './h.js';
+import { N, E, S, R, C, F, T, W, X, L, fig, mc, num, code, gap, ord } from './h.js';
 const S1 = "N = 12\nn = (1:N)'";
 export default { id: 'summen', t: 'Folgen und Summen', sub: 'Glieder, Teilsummen, symsum', exam: 1, lessons: [
 { t: 'Was bedeutet das Summenzeichen?', b: [
@@ -6,6 +6,7 @@ export default { id: 'summen', t: 'Folgen und Summen', sub: 'Glieder, Teilsummen
  'Gelesen: „Setze für n nacheinander 1, 2, 3, … bis N ein und **addiere alles**.“',
  L('$n$ ist der **Index** (läuft hoch)', '$a_n$ ist die Vorschrift für ein **Glied**', '$N$ ist das Ende', '$S_N$ ist die **Teilsumme** bis N'),
  'Beispiel: $a_n = 2n$ und $N = 4$ ergibt $2+4+6+8 = 20$.',
+ N(S('$\\sum_{n=1}^{4}(3n-2)$ von Hand', ['Unten steht $n=1$, oben die 4. Also setze ich für n nacheinander 1, 2, 3 und 4 ein.'], ['$n=1$: $3\\cdot 1-2=1$'], ['$n=2$: $3\\cdot 2-2=4$'], ['$n=3$: $7$, und $n=4$: $10$'], ['Alles addieren: $1+4+7+10=22$.', 'sum(3*(1:4) - 2)', 'So kannst du dein Ergebnis in MATLAB prüfen.'])),
  num('Berechne $\\sum_{n=1}^{4} n^2$.', 30, 'sum((1:4).^2)', '$1 + 4 + 9 + 16 = 30$.'),
  num('Berechne $\\sum_{n=1}^{3} (n^2 - n)$.', 8, 'sum((1:3).^2-(1:3))', 'Glieder: $0,\\ 2,\\ 6$. Zusammen 8.') ] },
 { t: 'Bekannte Summen', b: [
@@ -17,9 +18,12 @@ export default { id: 'summen', t: 'Folgen und Summen', sub: 'Glieder, Teilsummen
  num('Summe der Zahlen 1 bis 50?', 1275, 'sum(1:50)', '$\\frac{50 \\cdot 51}{2} = 1275$.'),
  mc('Was ist $\\sum_{n=1}^{9} \\left(\\frac{1}{n}-\\frac{1}{n+1}\\right)$?', ['$\\frac{9}{10}$', '$\\frac{1}{10}$', '$\\frac{10}{9}$'], 'Es bleibt $1 - \\frac{1}{10}$ übrig.') ] },
 { t: 'Summen in MATLAB: der Zahlenweg', b: [
+ N('In MATLAB gehst du genauso vor wie von Hand: erst alle n hinschreiben, dann jedes Glied ausrechnen, dann addieren. Der Unterschied: Du rechnest die ganze Liste **auf einmal**.'),
  'Das Rezept hat immer dieselben Schritte. Beispiel mit $a_{1n} = n^2$, $a_{2n} = 3n+1$ und $a_n = a_{1n} - a_{2n}$:',
  C("N   = 6;\nn   = (1:1:N)';\na1n = n.^2;\na2n = 3*n + 1;\nan  = a1n - a2n;\nSn  = cumsum(an);\nFolgen_Tab = table(n,a1n,a2n,an,Sn)"),
  '«cumsum» ist die **laufende** Summe: In Zeile 3 steht $a_1+a_2+a_3$. Der letzte Wert «Sn(N)» ist das Gesamtergebnis.',
+ N(E('cumsum', 'Sn = cumsum(an)', 'an = [3; 5; 2];', ['cumsum', 'Kurz für „cumulative sum“, mitlaufende Summe. Wie ein Kassenzettel mit Zwischensummen.'], ['(an)', 'Die Liste der einzelnen Beträge. Aus 3, 5, 2 wird 3, 8, 10.'], ['Sn', 'Die Liste der Zwischensummen.']),
+ S('Das Rezept noch einmal langsam, mit $N=3$ und $a_n=n^2+1$', ['Wie weit geht es?', 'N = 3;'], ['Alle n untereinander: 1, 2, 3.', "n = (1:N)';"], ['Für jedes n ein Glied: 2, 5, 10.', 'an = n.^2 + 1', 'n ist eine Liste, also «.^» mit Punkt.'], ['Zwischensummen: 2, dann 2+5 = 7, dann 7+10 = 17.', 'Sn = cumsum(an)'], ['Das Endergebnis ist der letzte Eintrag.', 'Sn(N)'])),
  W('«sum» liefert nur **eine** Zahl, «cumsum» die ganze Liste. In der Klausur ist die Liste «Sn» gefragt.'),
  fig('stem', { d: [[1, -3], [2, -6], [3, -7], [4, -4], [5, 5], [6, 22]], cap: "Teilsummen als stem(n,Sn,'filled')" }),
  code('Berechne $a_{1n} = 2n^2 - 3n + 4$ als Spalte «a1n».', 'a1n = 2*n.^2 - 3*n + 4', { s: S1 }),
@@ -29,15 +33,20 @@ export default { id: 'summen', t: 'Folgen und Summen', sub: 'Glieder, Teilsummen
  'Mit «symsum» berechnet MATLAB die **allgemeine Formel** für beliebiges K. Danach setzt du dein N ein und vergleichst.',
  C("N = 6;\nn = (1:N)';\nSn = cumsum(n.^2 - (3*n + 1));\nsympref('FloatingPointOutput',false);\nsyms k K integer positive\nak = k^2 - (3*k + 1)\nSK = symsum(ak,1,K)\nSN = subs(SK,K,N)\nif SN == Sn(N)\n    disp('Probe erfolgreich')\nend"),
  L('«symsum(ak,1,K)»: Summe von «ak» für k von 1 bis K', 'Beim symbolischen «k» schreibst du «k^2» **ohne** Punkt, denn k ist ein einzelner Buchstabe.'),
+ N(E('symsum', 'SK = symsum(ak,1,K)', 'syms k K integer positive\nak = k^2;', ['symsum', 'Das Summenzeichen $\\sum$ in MATLAB.'], ['ak', 'Was wird addiert? Das, was hinter dem $\\sum$ steht.'], ['1', 'Der Start, unten am $\\sum$.'], ['K', 'Das Ende, oben am $\\sum$. Ein Buchstabe, damit die Formel für jedes Ende gilt.']),
+ 'Warum überhaupt zwei Wege? Der Zahlenweg gibt dir **eine** Zahl. Der Formelweg gibt dir eine **Formel für alle N**. Kommt bei beiden dasselbe heraus, kannst du sicher sein.'),
  W('Beim Abziehen gehören Klammern um den zweiten Teil: «k^2 - (3*k + 1)». Ohne Klammern stimmt das Vorzeichen der 1 nicht.'),
  code('Definiere «ak» symbolisch für $a_{1k} = k^2+2$ **minus** $a_{2k} = 2k-3$.', 'ak = (k^2 + 2) - (2*k - 3)', { s: 'syms k K integer positive' }),
  code('Bilde die Summe von «ak» von 1 bis «K» in «SK».', 'SK = symsum(ak,1,K)', { s: 'syms k K integer positive\nak = k^2 - 2*k', alt: ['SK = symsum(ak,k,1,K)'] }),
  ord('Bringe den Formelweg in die richtige Reihenfolge.', ['syms k K integer positive', 'ak = k^2 - 1', 'SK = symsum(ak,1,K)', 'SN = subs(SK,K,N)', 'if SN == Sn(N)'], 'Buchstaben anlegen → Glied → Summe → Einsetzen → Probe.') ] },
 { t: 'Klausuraufgabe 1 komplett', b: [
  X('**15 Punkte.** Dieser Aufgabentyp kam in allen vier vorliegenden Klausuren als Aufgabe 1. Nur N, die Glieder und das Rechenzeichen dazwischen ändern sich.'),
+ N('**Erst lösen wir eine Aufgabe zusammen, danach bist du dran.** Aufgabe: $N=5$, $a_{1n}=n^2-3$, $a_{2n}=2n+1$, $a_n=a_{1n}+a_{2n}$.',
+ S('Aufgabe 1, Zeile für Zeile', ['„maximaler Index“: Das ist N. Abschreiben.', 'clear\nN = 5'], ['„Spalten-Vektor der Indices von 1 bis N“: Reihe, Klammer, Strich.', "n = (1:1:N)';"], ['„Teil-Glieder a1n“: $n^2-3$. n ist eine Liste, also Punkt vor dem Hoch.', 'a1n = n.^2 - 3;'], ['„Teil-Glieder a2n“: $2n+1$. Zahl mal Liste, also kein Punkt.', 'a2n = 2*n + 1;'], ['„Glieder an“: In der Aufgabe steht ein Plus.', 'an = a1n + a2n;', 'Stünde dort ein Mal, bräuchtest du «.*».'], ['„Teilsummen“: Das Wort heißt «cumsum».', 'Sn = cumsum(an);'], ['„tabellarische Ausgabe“: Reihenfolge aus dem Kommentar.', 'Folgen_Tab = table(n,a1n,a2n,an,Sn)'], ['„Sn gegen n als gefüllter stem-plot“: n zuerst.', "s4 = stem(n,Sn,'filled');"], ['Ab hier kommt der Formelweg. „k und K als positive ganze Zahlen“:', 'syms k K integer positive'], ['„Glieder ak“: beide Teile in eine Zeile, jetzt **ohne** Punkte.', 'ak = (k^2 - 3) + (2*k + 1)', 'k ist ein einzelner Buchstabe, keine Liste.'], ['„Teilsummen von 1 bis K über k“:', 'SK = symsum(ak,1,K)'], ['„Einsetzen von N für K“:', 'SN = subs(SK,K,N)', 'Es kommt 75 heraus.'], ['„Ist SN gleich Sn(N)?“: Vergleich mit zwei Gleichheitszeichen.', "if SN == Sn(N)\n    disp('Probe erfolgreich')\nend", 'Erscheint „Probe erfolgreich“, stimmen beide Wege überein.']),
+ 'Jetzt du. Tippe in eine Lücke, dann erklärt dir der Kasten darunter, was dort hingehört.'),
  'Fülle die ganze Vorlage aus. Gegeben: $N = 8$, $a_n = a_{1n} \\cdot a_{2n}$ mit $a_{1n} = n+2$ und $a_{2n} = n-3$.',
- gap('Zahlenweg', "N   = ⟦8⟧\n% Spalten-Vektor der Indices von 1 bis N\nn   = ⟦(1:1:N)'⟧;\n% Teil-Glieder\na1n = ⟦n + 2⟧;\na2n = ⟦n - 3⟧;\n% Glieder an\nan  = ⟦a1n .* a2n⟧;\n% Teilsummen\nSn  = ⟦cumsum(an)⟧;", {}),
- gap('Formelweg', "syms k K integer positive\n% Glieder ak\nak = ⟦(k + 2)*(k - 3)⟧\n% Teilsummen von 1 bis K\nSK = ⟦symsum(ak,1,K)⟧\n% N für K einsetzen\nSN = ⟦subs(SK,K,N)⟧\nif ⟦SN == Sn(N)⟧\n    disp('Probe erfolgreich')\nend", { s: "N = 8\nn = (1:N)'\nSn = cumsum((n+2).*(n-3))" }),
+ gap('Zahlenweg', "N   = ⟦8⟧\n% Spalten-Vektor der Indices von 1 bis N\nn   = ⟦(1:1:N)'⟧;\n% Teil-Glieder\na1n = ⟦n + 2⟧;\na2n = ⟦n - 3⟧;\n% Glieder an\nan  = ⟦a1n .* a2n⟧;\n% Teilsummen\nSn  = ⟦cumsum(an)⟧;", { typ: 1 }),
+ gap('Formelweg', "syms k K integer positive\n% Glieder ak\nak = ⟦(k + 2)*(k - 3)⟧\n% Teilsummen von 1 bis K\nSK = ⟦symsum(ak,1,K)⟧\n% N für K einsetzen\nSN = ⟦subs(SK,K,N)⟧\nif ⟦SN == Sn(N)⟧\n    disp('Probe erfolgreich')\nend", { s: "N = 8\nn = (1:N)'\nSn = cumsum((n+2).*(n-3))", typ: 1 }),
  L('**Punktefallen:**', '«.*» und «.^» bei der Liste «n»', '«*» und «^» beim Buchstaben «k»', "Spalte statt Zeile: das «'» hinter der Klammer", 'Klammern beim Minus') ] },
 ], test: [
  num('$\\sum_{n=1}^{5} (2n-1) = ?$', 25, 'sum(2*(1:5)-1)', '$1+3+5+7+9 = 25$.'),

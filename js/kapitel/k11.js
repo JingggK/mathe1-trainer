@@ -1,4 +1,4 @@
-import { R, C, F, T, W, X, L, fig, mc, num, code, gap, ord } from './h.js';
+import { N, E, S, R, C, F, T, W, X, L, fig, mc, num, code, gap, ord } from './h.js';
 const V = 'a = sym([2; -1; 0])\nb = sym([1; 0; 3])\nc = sym([0; 1; 1])\naNorm = norm(a)\nbNorm = norm(b)';
 export default { id: 'vektorprodukte', t: 'Vektoren im Raum', sub: 'Länge, Winkel, Projektion, Kreuz- und Spatprodukt', exam: 4, lessons: [
 { t: 'Vektor, Länge, Einheitsvektor', b: [
@@ -7,6 +7,8 @@ export default { id: 'vektorprodukte', t: 'Vektoren im Raum', sub: 'Länge, Wink
  'Der **Einheitsvektor** zeigt in dieselbe Richtung, hat aber die Länge 1. Du teilst durch die Länge:',
  F(R`\vec{e}_a=\frac{\vec{a}}{|\vec{a}|}`),
  C("sympref('FloatingPointOutput',false);\na = sym([2; -1; 2])\naNorm = norm(a)\nea = a/aNorm"),
+ N(E('norm', 'aNorm = norm(a)', 'a = sym([2; -1; 2]);', ['norm', 'Die Länge eines Vektors. Im Kommentar steht oft „Betrag“.'], ['(a)', 'Der Vektor. «abs» wäre hier falsch, das macht nur aus jedem Eintrag das Minus weg.']),
+ S('Länge und Einheitsvektor von $(0,3,-4)$', ['Jeden Eintrag quadrieren: 0, 9, 16. Durch das Quadrieren verschwindet jedes Minus.'], ['Addieren: 25. Wurzel ziehen: 5. Das ist die Länge.', 'a = sym([0; 3; -4]);\nnorm(a)'], ['Jeden Eintrag durch 5 teilen: $(0,\\frac35,-\\frac45)$. Dieser Pfeil hat genau die Länge 1.', 'a/norm(a)'])),
  num('Länge von $(1,-2,2)$?', 3, 'norm([1 -2 2])', '$\\sqrt{1+4+4} = 3$.'),
  code('Berechne die Länge von «b» in «bNorm».', 'bNorm = norm(b)', { s: 'b = sym([1; 0; 3])' }),
  code('Berechne den Einheitsvektor von «b» in «eb».', 'eb = b/bNorm', { s: V }) ] },
@@ -15,6 +17,10 @@ export default { id: 'vektorprodukte', t: 'Vektoren im Raum', sub: 'Länge, Wink
  'Drei linear **un**abhängige Vektoren bilden eine **Basis** des $\\mathbb{R}^3$: Jeder Punkt im Raum lässt sich damit erreichen.',
  'Der schnellste Test: Vektoren nebeneinander in eine Matrix schreiben und den **Rang** bestimmen.',
  C("e1 = sym([1; 0; 1]); e2 = sym([0; 1; 1]); e3 = sym([1; 1; 2]);\nrank([e1 e2 e3])\ndet([e1 e2 e3])"),
+ N(E('rank', 'r = rank([e1 e2])', 'e1 = [1; 0; 1]; e2 = [0; 1; 1];', ['rank', 'Zählt, wie viele wirklich verschiedene Richtungen es gibt.'], ['[e1 e2]', 'Die Vektoren nebeneinander, mit Leerzeichen getrennt.']),
+ W('Mit «solve» kommt bei abhängigen Vektoren trotzdem oft nur 0, 0, 0 heraus, weil MATLAB dir nur **eine** Lösung zeigt. Verlass dich deshalb auf «rank» oder «det».'),
+ '**Koordinaten in einer neuen Basis:** Du willst wissen, wie viel du von jedem Basisvektor brauchst, um bei $\\vec x$ zu landen. Das ist ein Gleichungssystem:',
+ C("B = sym([1 0 1; 0 1 1; 1 1 0]);\nx = sym([3; 5; 4]);\nv = B\\x\nisequal(B*v,x)")),
  'Rang 2 statt 3 (und Determinante 0): Die Vektoren sind abhängig, denn $\\vec e_3 = \\vec e_1+\\vec e_2$.',
  'Der Weg aus dem Kurs: Löse $v_1\\vec e_1+v_2\\vec e_2+v_3\\vec e_3 = \\vec 0$. Kommt **nur** $v_1=v_2=v_3=0$ heraus, sind sie unabhängig.',
  mc('Drei Vektoren im $\\mathbb{R}^3$, der Rang ihrer Matrix ist 3. Sie sind …', ['linear unabhängig', 'linear abhängig', 'parallel'], 'Voller Rang = drei echte Richtungen.'),
@@ -26,15 +32,20 @@ export default { id: 'vektorprodukte', t: 'Vektoren im Raum', sub: 'Länge, Wink
  F(R`\varphi=\arccos\frac{\vec{a}\cdot\vec{b}}{|\vec{a}|\,|\vec{b}|}`),
  L('Skalarprodukt = 0 → **rechter Winkel**', 'positiv → spitzer Winkel', 'negativ → stumpfer Winkel (über 90°)'),
  C("a = sym([2; -1; 0]); b = sym([1; 0; 3]);\naDotb = dot(a,b)\naAglb1 = double(acosd(aDotb/(norm(a)*norm(b))))"),
+ N(E('dot', 'aDotb = dot(a,b)', 'a = [2; -1; 0]; b = [1; 0; 3];', ['dot', 'Skalarprodukt. „dot“ heißt Punkt, wie der Malpunkt.'], ['a,b', 'Die zwei Vektoren. Heraus kommt **eine** Zahl.']),
+ E('acosd / asind', 'phi = acosd(aDotb/(aNorm*bNorm))', 'aDotb = 2; aNorm = 2; bNorm = 3;', ['a', 'Arkus, also rückwärts: vom Kosinus zum Winkel.'], ['cos', 'Kosinus. Bei «asind» ist es der Sinus.'], ['d', 'Ergebnis in Grad (degree).'], ['aDotb/(aNorm*bNorm)', 'Skalarprodukt geteilt durch **beide** Längen. Ohne die innere Klammer rechnet MATLAB falsch.']),
+ S('Winkel zwischen $(1,1,0)$ und $(0,2,0)$', ['Skalarprodukt: $1\\cdot 0+1\\cdot 2+0=2$.'], ['Längen: $\\sqrt 2$ und 2.'], ['Teilen: $\\frac{2}{\\sqrt 2\\cdot 2}=0{,}7071$.'], ['Rückwärts zum Winkel: 45°.', 'acosd(dot([1; 1; 0],[0; 2; 0])/(norm([1; 1; 0])*norm([0; 2; 0])))'])),
  W('«acosd» liefert **Grad**, «acos» Bogenmaß. Das „d“ steht für degree. Verlangt sind in den Klausuren Grad.'),
  num('$(1,2,3)\\cdot(4,-1,0) = ?$', 2, 'dot([1 2 3],[4 -1 0])', '$4-2+0 = 2$.'),
  code('Berechne den Winkel zwischen a und b in Grad über das Skalarprodukt. Name: «aAglb1».', 'aAglb1 = acosd(aDotb/(aNorm*bNorm))', { s: `${V}\naDotb = dot(a,b)`, h: 'Der ganze Nenner braucht Klammern.' }),
  mc('$\\vec a\\cdot\\vec b = 0$ bedeutet …', ['a und b stehen senkrecht aufeinander', 'a und b sind parallel', 'einer der Vektoren ist kurz'], '') ] },
 { t: 'Projektion: der Schatten', b: [
+ N('Halte einen Stift schräg über den Tisch und leuchte von oben darauf. Der Schatten auf dem Tisch ist die Projektion.'),
  'Die **Projektion** von a auf b ist der „Schatten“ von a auf der Richtung von b:',
  F(R`\vec{a}_b=\frac{\vec{a}\cdot\vec{b}}{|\vec{b}|^2}\cdot\vec{b}`),
  fig('arrows', { a: [[3, 3, 'a'], [4, 0, 'b'], [3, 0, 'a_b']], r: 4.6, cap: 'a_b liegt auf der Richtung von b.' }),
  C("sympref('FloatingPointOutput',false);\na = sym([2; -1; 0]); b = sym([1; 0; 3]);\nab = dot(a,b)/dot(b,b)*b"),
+ N(S('Projektion von $\\vec a=(4,2,0)$ auf $\\vec b=(1,0,1)$', ['Skalarprodukt: $4\\cdot 1+2\\cdot 0+0\\cdot 1=4$.', 'a = sym([4; 2; 0]); b = sym([1; 0; 1]);\naDotb = dot(a,b)'], ['Länge von b im Quadrat: $1+0+1=2$.', 'bNorm = norm(b);'], ['4 geteilt durch 2 ist 2. So oft passt b in den Schatten.'], ['Das mal den Vektor b: $(2,0,2)$.', 'ab = aDotb/(bNorm^2)*b'])),
  '«dot(b,b)» ist dasselbe wie «bNorm^2».',
  W('Auf **b** projizieren heißt: Durch die Länge von **b** im Quadrat teilen und mit **b** multiplizieren. a kommt nur im Skalarprodukt vor.'),
  code('Berechne die Projektion von a auf b in «ab».', 'ab = aDotb/(bNorm^2)*b', { s: `${V}\naDotb = dot(a,b)` }),
@@ -43,8 +54,11 @@ export default { id: 'vektorprodukte', t: 'Vektoren im Raum', sub: 'Länge, Wink
  'Das **Kreuzprodukt** $\\vec d=\\vec a\\times\\vec b$ ist ein **Vektor**, der senkrecht auf a und b steht. Seine Länge ist die **Fläche** des Parallelogramms:',
  F(R`\vec{a}\times\vec{b}=\begin{pmatrix}a_2b_3-a_3b_2\\a_3b_1-a_1b_3\\a_1b_2-a_2b_1\end{pmatrix},\qquad A=|\vec{a}\times\vec{b}|=|\vec{a}|\,|\vec{b}|\sin\varphi`),
  'Das **Spatprodukt** $V = \\vec c\\cdot(\\vec a\\times\\vec b)$ ist eine Zahl. Ihr Betrag ist das **Volumen** des schiefen Quaders aus a, b und c.',
+ N(S('$(1,2,3)\\times(4,0,1)$ von Hand', ['Erster Eintrag: die **erste Zeile zuhalten** und über Kreuz rechnen: $2\\cdot 1-3\\cdot 0=2$.'], ['Zweiter Eintrag: $3\\cdot 4-1\\cdot 1=11$. Achtung, hier fängst du unten an.'], ['Dritter Eintrag: letzte Zeile zuhalten: $1\\cdot 0-2\\cdot 4=-8$.'], ['Kontrolle: Das Ergebnis steht senkrecht auf beiden, also muss das Skalarprodukt 0 sein.', 'd = cross([1; 2; 3],[4; 0; 1])\ndot(d,[1; 2; 3])'])),
  C("a = sym([2; -1; 0]); b = sym([1; 0; 3]); c = sym([0; 1; 1]);\nd = cross(a,b)\nA = norm(d)\nV = dot(c,d)\naAglb2 = double(asind(A/(norm(a)*norm(b))))"),
+ N(E('cross', 'd = cross(a,b)', 'a = [1; 2; 3]; b = [4; 0; 1];', ['cross', 'Kreuzprodukt. „cross“ heißt Kreuz.'], ['a,b', 'Die zwei Vektoren. Tauschst du sie, dreht sich das Vorzeichen um.'])),
  W('**Zwei verschiedene Winkel?** «asind» liefert höchstens 90°. Ist der echte Winkel stumpf (Skalarprodukt negativ), dann gilt: Winkel über «acosd» + Winkel über «asind» = 180°. Richtig ist dann der Wert von «acosd».'),
+ N(W('Zeigen a und b genau in dieselbe oder genau in die Gegenrichtung, ist das Kreuzprodukt $(0,0,0)$. Dann gibt es keine Fläche. Bei Gegenrichtung stimmt nur der Winkel über «acosd»: 180°.')),
  W('$\\vec a\\times\\vec b = -(\\vec b\\times\\vec a)$. Die Reihenfolge ist wichtig.'),
  code('Berechne das Kreuzprodukt von a und b in «d».', 'd = cross(a,b)', { s: V }),
  code('Berechne die Parallelogrammfläche in «A».', 'A = norm(d)', { s: `${V}\nd = cross(a,b)` }),
@@ -52,8 +66,11 @@ export default { id: 'vektorprodukte', t: 'Vektoren im Raum', sub: 'Länge, Wink
  mc('Das Spatprodukt ist 0. Was heißt das?', ['a, b und c liegen in einer Ebene', 'a und b sind parallel zu c', 'Alle Vektoren haben Länge 0'], 'Volumen 0 = platt.') ] },
 { t: 'Klausuraufgabe 4 komplett', b: [
  X('**15 Punkte.** In allen vier vorliegenden Klausuren wurden genau dieselben Größen gefragt. Hier ändern sich praktisch **nur die Zahlen**.'),
+ N('**Erst zusammen:** $\\vec a=(1,0,2)$, $\\vec b=(2,-1,1)$, $\\vec c=(0,1,1)$.',
+ S('Aufgabe 4, Zeile für Zeile', ['„Spalten-Vektoren symbolisch“: «sym», eckige Klammer, Semikolons.', 'clear\na = sym([1; 0; 2])\nb = sym([2; -1; 1])\nc = sym([0; 1; 1])'], ['„Beträge“ von Vektoren → «norm».', 'aNorm = norm(a)\nbNorm = norm(b)'], ['„Einheitsvektoren“: Vektor durch seine Länge.', 'ea = a/aNorm\neb = b/bNorm'], ['„Skalarprodukt“ → «dot».', 'aDotb = dot(a,b)', 'Von Hand: $2+0+2=4$.'], ['„Winkel in Grad“: Skalarprodukt durch **beide** Längen, dann «acosd».', 'aAglb1 = double(acosd(aDotb/(aNorm*bNorm)))', 'Achte auf die Klammer um das Produkt im Nenner.'], ['„Projektion von a auf b“: durch b-Länge im Quadrat, mal b.', 'ab = aDotb/(bNorm^2)*b'], ['„Kreuzprodukt“ → «cross».', 'd = cross(a,b)'], ['„Betrag von d (= Flächeninhalt)“: wieder «norm».', 'A = norm(d)'], ['„Winkel über das Kreuzprodukt“: Fläche durch beide Längen, «asind».', 'aAglb2 = double(asind(A/(aNorm*bNorm)))', 'Beide Winkel sind gleich. Gute Kontrolle!'], ['„Spatprodukt c.(axb)“: d ist schon $a\\times b$, also nur noch «dot».', 'V = dot(c,d)'], ['„ab vom Ursprung darstellen“: drei Nullen, drei Einträge, Zusätze aus dem Kommentar.', "q3 = quiver3(0,0,0,ab(1),ab(2),ab(3),'m','AutoScale','off','LineWidth',2);"]),
+ 'Jetzt du:'),
  'Gegeben: $\\vec a = (1,2,0)$, $\\vec b = (0,1,-3)$, $\\vec c = (2,0,1)$, jeweils als Spalte.',
- gap('Vorlage', "a      = ⟦sym([1; 2; 0])⟧\nb      = ⟦sym([0; 1; -3])⟧\nc      = ⟦sym([2; 0; 1])⟧\n% Beträge\naNorm  = ⟦norm(a)⟧\nbNorm  = ⟦norm(b)⟧\n% Einheitsvektoren\nea     = ⟦a/aNorm⟧\neb     = ⟦b/bNorm⟧\n% Skalarprodukt und Winkel in Grad\naDotb  = ⟦dot(a,b)⟧\naAglb1 = ⟦acosd(aDotb/(aNorm*bNorm))⟧\n% Projektion von a auf b\nab     = ⟦aDotb/(bNorm^2)*b⟧\n% Kreuzprodukt, Fläche, Winkel in Grad\nd      = ⟦cross(a,b)⟧\nA      = ⟦norm(d)⟧\naAglb2 = ⟦asind(A/(aNorm*bNorm))⟧\n% Spatprodukt c.(axb)\nV      = ⟦dot(c,d)⟧\n% Vektor ab vom Ursprung darstellen\nq3     = ⟦quiver3(0,0,0,ab(1),ab(2),ab(3),'m','AutoScale','off','LineWidth',2)⟧;", {}) ] },
+ gap('Vorlage', "a      = ⟦sym([1; 2; 0])⟧\nb      = ⟦sym([0; 1; -3])⟧\nc      = ⟦sym([2; 0; 1])⟧\n% Beträge\naNorm  = ⟦norm(a)⟧\nbNorm  = ⟦norm(b)⟧\n% Einheitsvektoren\nea     = ⟦a/aNorm⟧\neb     = ⟦b/bNorm⟧\n% Skalarprodukt und Winkel in Grad\naDotb  = ⟦dot(a,b)⟧\naAglb1 = ⟦acosd(aDotb/(aNorm*bNorm))⟧\n% Projektion von a auf b\nab     = ⟦aDotb/(bNorm^2)*b⟧\n% Kreuzprodukt, Fläche, Winkel in Grad\nd      = ⟦cross(a,b)⟧\nA      = ⟦norm(d)⟧\naAglb2 = ⟦asind(A/(aNorm*bNorm))⟧\n% Spatprodukt c.(axb)\nV      = ⟦dot(c,d)⟧\n% Vektor ab vom Ursprung darstellen\nq3     = ⟦quiver3(0,0,0,ab(1),ab(2),ab(3),'m','AutoScale','off','LineWidth',2)⟧;", { typ: 4 }) ] },
 ], test: [
  num('Länge von $(2,3,6)$?', 7, 'norm([2 3 6])', '$\\sqrt{4+9+36} = 7$.'),
  num('$(1,0,-1)\\cdot(1,-1,0) = ?$', 1, 'dot([1 0 -1],[1 -1 0])', ''),

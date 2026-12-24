@@ -1,4 +1,4 @@
-import { R, C, F, T, W, X, L, fig, mc, num, code, gap, ord } from './h.js';
+import { N, E, S, R, C, F, T, W, X, L, fig, mc, num, code, gap, ord } from './h.js';
 export default { id: 'komplex', t: 'Komplexe Zahlen', sub: 'i, Betrag, Winkel, Polarform, Wurzeln', lessons: [
 { t: 'Die Zahl i', b: [
  'Keine normale Zahl ergibt quadriert −1. Also erfindet man eine: $i$ mit $i^2 = -1$. Eine **komplexe Zahl** hat zwei Teile:',
@@ -7,7 +7,10 @@ export default { id: 'komplex', t: 'Komplexe Zahlen', sub: 'i, Betrag, Winkel, P
  fig('arrows', { a: [[3, 2, 'z = 3+2i'], [3, -2, 'z̄ = 3−2i']], r: 4, cap: 'Eine komplexe Zahl und ihre konjugierte' }),
  'Rechnen geht wie mit einer Variablen, nur dass du $i^2$ durch −1 ersetzt:',
  L('$(3+2i)+(1-5i) = 4-3i$', '$(1+2i)(3-i) = 3-i+6i-2i^2 = 5+5i$', '**Konjugiert** $\\bar{z} = a-bi$: Vorzeichen beim i umdrehen', 'Teilen: mit dem konjugierten Nenner erweitern'),
+ N(S('$(2+3i)\\cdot(1-4i)$ von Hand', ['Jeder trifft jeden: $2\\cdot 1=2$'], ['$2\\cdot(-4i)=-8i$'], ['$3i\\cdot 1=3i$'], ['$3i\\cdot(-4i)=-12i^2$. Und weil $i^2=-1$ ist, wird daraus $+12$.'], ['Sortieren: Zahlen $2+12=14$, i-Teile $-8i+3i=-5i$. Ergebnis: $14-5i$.', '(2+3i)*(1-4i)'])),
  C('z1 = 1+2i;\nz2 = 3-1i;\nz1*z2\nz1/z2\nconj(z1)\nreal(z1)\nimag(z1)', { run: 1 }),
+ N(E('real / imag', 'a = real(3+2i)', ['real', 'Holt den Teil ohne i heraus: 3. Das ist „wie weit nach rechts“.'], ['imag', 'Holt die Zahl vor dem i heraus: 2. Das ist „wie weit nach oben“. Das i selbst kommt nicht mit.']),
+ E('conj', 'zq = conj(3+2i)', ['conj', 'Dreht das Vorzeichen vor dem i um: $3-2i$. Im Bild wird der Pfeil nach unten gespiegelt.'], ['( )', 'Die komplexe Zahl.'])),
  W('Schreibe «2i» oder «2*1i», nicht «2*i». Falls «i» schon eine Variable ist, rechnet «2*i» falsch.'),
  mc('$(2+i)(2-i) = ?$', ['$5$', '$3$', '$4-i$'], '$4 - i^2 = 4+1 = 5$. Zahl mal konjugierte Zahl ist immer reell.'),
  num('Realteil von $(1+3i)^2$?', -8, 'real((1+3i)^2)', '$1+6i+9i^2 = -8+6i$.'),
@@ -16,6 +19,9 @@ export default { id: 'komplex', t: 'Komplexe Zahlen', sub: 'i, Betrag, Winkel, P
  'Statt „rechts/hoch“ kannst du einen Pfeil auch mit **Länge** und **Winkel** beschreiben:',
  F(R`z=r\cdot e^{i\varphi},\qquad r=|z|=\sqrt{a^2+b^2},\qquad e^{i\varphi}=\cos\varphi+i\sin\varphi`),
  C('z = sym(-1+1i);\nr = abs(z)\nphi = angle(z)\nphi_grad = angle(z)*180/pi'),
+ N(E('angle', 'phi = angle(1+1i)*180/pi', ['angle', 'Der Winkel des Pfeils, gemessen ab der Achse nach rechts.'], ['(1+1i)', 'Die komplexe Zahl oder eine ganze Liste davon.'], ['*180/pi', 'Umrechnen in Grad. Ohne diesen Teil bekommst du Bogenmaß.']),
+ S('Länge und Winkel von $z=-3+3i$', ['Male den Pfeil im Kopf: 3 nach **links**, 3 nach oben.'], ['Länge mit Pythagoras: $\\sqrt{9+9}=\\sqrt{18}\\approx 4{,}24$.', 'r = abs(-3+3i)'], ['Winkel: Nach links oben, gleich weit. Das ist genau zwischen 90° und 180°, also 135°.', 'phi = angle(-3+3i)*180/pi'], ['Rückweg: Aus Länge und Winkel wird wieder die Zahl.', 'z = r*exp(1i*phi*pi/180)', 'Bis auf winzige Rundungsfehler kommt wieder $-3+3i$ heraus.']),
+ E('cart2pol', '[phi,r] = cart2pol(1,1)', ['cart2pol', 'Macht aus „rechts/hoch“ Winkel und Länge auf einmal.'], ['[phi,r]', 'Achtung: Der **Winkel** kommt zuerst, dann die Länge.'], ['1,1', 'Realteil und Imaginärteil.'])),
  L('«abs(z)» Länge r', '«angle(z)» Winkel im **Bogenmaß**', '«angle(z)*180/pi» Winkel in **Grad**'),
  W('$\\arctan\\frac{b}{a}$ allein liefert bei negativem Realteil den **falschen** Winkel. «angle» macht es immer richtig: Für $-1+i$ sind es 135° und nicht −45°.'),
  'Praktisch: Beim **Multiplizieren** werden die Längen multipliziert und die Winkel **addiert**.',
@@ -27,6 +33,7 @@ export default { id: 'komplex', t: 'Komplexe Zahlen', sub: 'i, Betrag, Winkel, P
  F(R`z_{1,2}=-\frac{p}{2}\pm\sqrt{\left(\frac{p}{2}\right)^2-q}`),
  'Ist die Zahl unter der Wurzel negativ, kommen komplexe Lösungen heraus: $\\sqrt{-9} = 3i$. Bei reellem p und q sind die beiden Lösungen immer **konjugiert** zueinander.',
  'Beispiel $z^2-4z+13=0$: $z = 2\\pm\\sqrt{4-13} = 2\\pm 3i$.',
+ N(S('Löse $z^2-2z+10=0$', ['Ablesen: $p=-2$, $q=10$.'], ['Einsetzen: $z=1\\pm\\sqrt{1-10}=1\\pm\\sqrt{-9}$.'], ['$\\sqrt{-9}=3i$, denn $\\sqrt 9=3$ und das Minus wird zum i.'], ['Lösungen: $1+3i$ und $1-3i$.', 'syms z\nsolve(z^2 - 2*z + 10 == 0, z)', 'Nur «syms z» schreiben, **ohne** real. Sonst findet MATLAB hier nichts.'])),
  C('syms z\nsolve(z^2 - 4*z + 13 == 0, z)'),
  'Du kannst dir auch selbst eine Funktion schreiben. Sie steht **am Ende** der Datei:',
  C('x = pqFormel(sym(-4),sym(13))\n\nfunction x = pqFormel(p,q)\n    x = [-(p/2) - sqrt((p/2)^2 - q); -(p/2) + sqrt((p/2)^2 - q)];\nend'),
@@ -39,6 +46,8 @@ export default { id: 'komplex', t: 'Komplexe Zahlen', sub: 'i, Betrag, Winkel, P
  'Bei der **n-ten Wurzel** gibt es genau **n** Lösungen, gleichmäßig im Kreis verteilt:',
  F(R`z_k=\sqrt[n]{r}\cdot e^{i\frac{\varphi+2\pi k}{n}},\qquad k=0,1,\ldots,n-1`),
  C("z   = sym(-16);\nn   = 4;\nk   = (0:n-1)';\nr   = abs(z);\nphi = angle(z);\nzk  = simplify(r^(1/sym(n))*exp(1i*(phi + 2*sym(pi)*k)/n))"),
+ N(S('Alle dritten Wurzeln aus 8', ['Länge: $\\sqrt[3]{8}=2$. Alle drei Pfeile sind also 2 lang.'], ['Der erste zeigt in Richtung $0°:3=0°$. Das ist die normale Lösung 2.'], ['Die anderen verteilen sich gleichmäßig: $360°:3=120°$ Abstand. Also 0°, 120° und 240°.'], ['Kontrolle: Jede Lösung hoch 3 muss wieder 8 sein.', 'k = 0:2;\nzk = 2*exp(1i*2*pi*k/3);\nround(zk.^3,4)']),
+ T('Für genaue Ergebnisse gehört «sym» um die Zahl **unter** der Wurzel: «(sqrt(sym(3)) + 1i)^6». «nthroot(8,3)» gibt es auch, aber nur für normale Zahlen und nur eine Lösung.')),
  fig('arrows', { a: [[1.414, 1.414, 'z₀'], [-1.414, 1.414, 'z₁'], [-1.414, -1.414, 'z₂'], [1.414, -1.414, 'z₃']], r: 2.4, cap: 'Die vier vierten Wurzeln aus −16' }),
  num('$(1+i)^4 = ?$', -4, 'real((1+1i)^4)', '$r^4=4$, Winkel $180°$, also −4.'),
  num('Wie viele verschiedene 6. Wurzeln hat die Zahl 5?', 6, '6', 'Eine n-te Wurzel hat im Komplexen immer n Werte.'),
@@ -46,6 +55,7 @@ export default { id: 'komplex', t: 'Komplexe Zahlen', sub: 'i, Betrag, Winkel, P
 { t: 'Komplexe Zahlen zeichnen', b: [
  'Jede komplexe Zahl ist ein Pfeil vom Ursprung. In MATLAB nimmst du «quiver» mit Real- und Imaginärteil:',
  C("z = [2+1i; -1+2i; -1-2i];\nfigure(1)\nclf\nhold on\ngrid on\nfor k = 1:length(z)\n    quiver(0,0,real(z(k)),imag(z(k)),'AutoScale','off','LineWidth',2)\nend\nxlabel('Realteil(z)')\nylabel('Imaginärteil(z)')\naxis([-3 3 -3 3])\naxis square", { out: false }),
+ N('So liest du die Zeile in der Schleife: Start bei «0,0», nach rechts «real(z(k))», nach oben «imag(z(k))». «z(k)» ist die k-te Zahl aus der Liste. Wähle «axis» so groß, dass der längste Pfeil hineinpasst.'),
  fig('arrows', { a: [[2, 1, 'z₁'], [-1, 2, 'z₂'], [-1, -2, 'z₃']], r: 3, cap: 'So sieht das Ergebnis aus' }),
  X('Genau diese «quiver»-Zeile in der Schleife ist in Aufgabe 3 die letzte Lücke.'),
  code('Zeichne die k-te Zahl aus «zpr0» als Pfeil (ohne Autoskalierung, Linienbreite 2).', "quiver(0,0,real(zpr0(k)),imag(zpr0(k)),'AutoScale','off','LineWidth',2)", { s: 'zpr0 = [1+2i; 3-1i]\nk = 2' }) ] },

@@ -1,4 +1,4 @@
-import { R, C, F, T, W, X, L, mc, num, code, gap, ord } from './h.js';
+import { N, E, S, R, C, F, T, W, X, L, mc, num, code, gap, ord } from './h.js';
 export default { id: 'zinsen', t: 'Zinsen und Investition', sub: 'Einfache Zinsen, Zinseszins, Raten, Kapitalwert', lessons: [
 { t: 'Einfache Zinsen', b: [
  'Bei der **einfachen Verzinsung** bekommst du Zinsen nur auf das Startkapital:',
@@ -7,6 +7,8 @@ export default { id: 'zinsen', t: 'Zinsen und Investition', sub: 'Einfache Zinse
  'Im Kurs gilt vereinfacht: **1 Monat = 30 Tage, 1 Jahr = 360 Tage**. 90 Tage sind also $t = \\frac{90}{360}$.',
  '**Tage zählen**, Beispiel 10. März bis 25. Juni: Rest im März $30-10 = 20$, dazu April und Mai $2\\cdot 30 = 60$, dazu 25 im Juni. Zusammen 105 Tage.',
  C("K0 = 2000; p = 3;\nt = ((30-10) + 2*30 + 25)/360;\nKt = K0*(1 + p/100*t)", { run: 1 }),
+ N(S('1500 € liegen vom 10. Februar bis 25. Juni zu 4 % auf dem Konto. Wie viel ist es am Ende?', ['Tage zählen. Jeder Monat hat hier 30 Tage. Rest vom Februar: $30-10=20$.'], ['Volle Monate dazwischen: März, April, Mai. Das sind $3\\cdot 30=90$.'], ['Tage im Juni: 25. Zusammen $20+90+25=135$ Tage.'], ['Die Formel will **Jahre**, also durch 360 teilen.', 't = (20 + 3*30 + 25)/360'], ['4 % heißt $\\frac{4}{100}$. Einsetzen:', 'Kt = 1500*(1 + 4/100*t)', 'Das sind 1522,50 €. Kurz prüfen: ein bisschen mehr als 1500, das passt.']),
+ '**Über Silvester** zählst du genauso. Vom 20. November bis 15. Februar: Rest November 10, dazu Dezember und Januar 60, dazu 15. Zusammen 85 Tage. Sind nur die **Zinsen** gefragt, ziehst du das Startkapital ab: $K_t-K_0$.'),
  T('**2.0175e+03** ist MATLABs Kurzform für $2{,}0175\\cdot 10^3$, also 2017,50 €. „e+03“ heißt: Komma um 3 Stellen nach rechts.'),
  num('Wie viele Zinstage sind es vom 5. Februar bis zum 20. August?', 195, '(30-5)+5*30+20', '$25 + 5\\cdot 30 + 20 = 195$ (volle Monate: März bis Juli).'),
  num('4000 € werden 180 Tage mit 2 % einfach verzinst. Endkapital in €?', 4040, '4000*(1+2/100*180/360)', '$4000\\cdot(1+0{,}02\\cdot 0{,}5) = 4040$.') ] },
@@ -16,6 +18,7 @@ export default { id: 'zinsen', t: 'Zinsen und Investition', sub: 'Einfache Zinse
  'Danach setzt du Zahlen ein, am besten mit neuen Namen wie «K0n» (n für numerisch):',
  C("syms K0 Kt p t real\npf = solve(Kt == K0*(1 + p/100*t),p);\npn = double(subs(pf,[K0 Kt t],[5000 5300 2]))"),
  W('Überschreibe den Buchstaben nicht vor dem Einsetzen: Nach «p = solve(Gl,p)» ist «p» die Lösung und nicht mehr der Buchstabe.'),
+ N('Was passiert hier? «Gl» ist einfach die Formel, abgespeichert unter einem Namen. Mit «solve(Gl,p)» sagst du: „Stelle diese Formel nach p um.“ Das ist die Umstellerei aus der Schule, nur macht sie jetzt MATLAB.'),
  code('Löse die Gleichung «Gl» nach «t» auf und speichere in «tL».', 'tL = solve(Gl,t)', { s: 'syms K0 Kt p t real\nGl = Kt == K0*(1+p/100*t)' }),
  num('Welcher einfache Zinssatz macht aus 2000 € in 3 Jahren 2180 €? (in %)', 3, '100*(2180-2000)/(2000*3)', '$p = 100\\cdot\\frac{180}{2000\\cdot 3} = 3$.') ] },
 { t: 'Monatlich sparen (Raten)', b: [
@@ -23,6 +26,10 @@ export default { id: 'zinsen', t: 'Zinsen und Investition', sub: 'Einfache Zinse
  F(R`R_v=r\cdot\left(12+\frac{p}{100}\cdot 6{,}5\right)`), F(R`R_n=r\cdot\left(12+\frac{p}{100}\cdot 5{,}5\right)`),
  L('**vorschüssig** $R_v$: Zahlung am Monats**anfang** (Faktor 6,5)', '**nachschüssig** $R_n$: Zahlung am Monats**ende** (Faktor 5,5)'),
  T('Merke: **v**or = **v**iel (6,5), denn das Geld liegt länger auf dem Konto.'),
+ N('**Woher kommt die 6,5?** Die erste Rate liegt 12 Monate, die zweite 11, die letzte 1 Monat. Zusammen $12+11+\\cdots+1=78$ Monate, und $78:12=6{,}5$ Jahre.',
+ 'Sparst du **zwei Jahre** lang (24 Raten, einfache Zinsen), rechnest du genauso: $24+23+\\cdots+1=300$ Monate, also 25 Jahre. Nachschüssig sind es 23.',
+ F(R`R_v=r\cdot\left(24+\frac{p}{100}\cdot 25\right),\qquad R_n=r\cdot\left(24+\frac{p}{100}\cdot 23\right)`),
+ C('r = 100; p = 3;\nRv = r*(24 + p/100*sum(24:-1:1)/12)\nRn = r*(24 + p/100*sum(23:-1:0)/12)', { run: 1 })),
  num('150 € pro Monat, vorschüssig, 2 % Zinsen, 1 Jahr. Betrag am Ende in €?', 1819.5, '150*(12+2/100*6.5)', '$150\\cdot(12+0{,}13) = 1819{,}50$.', { tol: 0.01 }),
  mc('Wann ist der Betrag höher?', ['Bei Zahlung am Monatsanfang', 'Bei Zahlung am Monatsende', 'Kein Unterschied'], 'Jede Rate wird einen Monat länger verzinst.') ] },
 { t: 'Zinseszins', b: [
@@ -30,6 +37,9 @@ export default { id: 'zinsen', t: 'Zinsen und Investition', sub: 'Einfache Zinse
  F(R`K_n=K_0\cdot q^n\quad\text{mit}\quad q=1+\frac{p}{100}`),
  L('Endwert: $K_n = K_0 \\cdot q^n$', 'Barwert: $K_0 = \\frac{K_n}{q^n}$', 'Zinssatz: $p = 100\\cdot\\left(\\sqrt[n]{\\frac{K_n}{K_0}}-1\\right)$', 'Laufzeit: $n = \\frac{\\ln(K_n/K_0)}{\\ln(q)}$'),
  C("syms Kn K0 p n real positive\nGl = Kn == K0*(1 + p/100)^n;\nn_f = solve(Gl,n);\nn_n = double(subs(n_f,[Kn K0 p],[3000 2000 4]))\nceil(n_n)"),
+ N(E('round', 'g = round(3.14159,2)', ['round', 'Rundet wie in der Schule.'], ['3.14159', 'Was gerundet wird.'], ['2', 'Auf so viele Stellen nach dem Komma. Lässt du sie weg, wird auf eine ganze Zahl gerundet.']),
+ E('ceil / floor', 'j = ceil(7.2)', ['ceil', 'Rundet immer **auf** (englisch „ceiling“, die Decke). Hier: 8.'], ['floor', 'Rundet immer **ab** („floor“, der Boden).']),
+ S('Welche Formel brauche ich? „In 6 Jahren will ich 9000 € haben, 5 % Zinseszins. Wie viel muss ich heute anlegen?“', ['Schreibe auf, was du kennst: $n=6$, $p=5$. Sind die 9000 € der Anfang oder das Ende? Das **Ende**, also $K_n=9000$.', 'n = 6; p = 5; Kn = 9000;'], ['Gesucht ist $K_0$, der Betrag heute. Das ist der Barwert: Ende geteilt durch $q^n$.'], ['q ist 1 plus Zinssatz: 1,05.', 'q = 1 + p/100;'], ['Einsetzen.', 'K0 = Kn/q^n', 'Ungefähr 6715,94 €. Prüfung im Kopf: Es muss **weniger** als 9000 sein, denn das Geld wächst ja noch.'])),
  'Gefragt sind oft **ganze Jahre**. «ceil» rundet auf, «floor» rundet ab, «round» rundet kaufmännisch.',
  T('Mit dem Zusatz «positive» liefert «solve» genau eine sinnvolle Lösung.'),
  num('5000 € zu 4 % Zinseszins, 3 Jahre. Endwert in €? (2 Nachkommastellen)', 5624.32, '5000*1.04^3', '$5000\\cdot 1{,}04^3 = 5624{,}32$.', { tol: 0.01 }),
@@ -39,14 +49,27 @@ export default { id: 'zinsen', t: 'Zinsen und Investition', sub: 'Einfache Zinse
  'Geld in der Zukunft ist heute weniger wert. Deshalb wird jeder Gewinn $G_k = E_k - A_k$ (Einnahme minus Ausgabe) **abgezinst** und dann addiert:',
  F(R`K_I=\sum_{k=0}^{n} G_k\cdot q^{-k}`),
  'Ist der **Kapitalbarwert** $K_I$ positiv, lohnt sich die Investition bei diesem Zinssatz.',
+ N(S('Lohnt es sich? Heute 1000 € zahlen, in 1 Jahr 600 € und in 2 Jahren 600 € bekommen, bei 10 %', ['Heute: $-1000$. Heutiges Geld wird nicht abgezinst.'], ['In einem Jahr 600 €. Heute wert: $600:1{,}1=545{,}45$.'], ['In zwei Jahren 600 €. Heute wert: $600:1{,}1^2=495{,}87$.'], ['Addieren.', 'KI = -1000 + 600/1.1 + 600/1.1^2', 'Etwa +41,32 €. Positiv, also lohnt es sich.'])),
  C("p  = 10;\nn  = (0:3)';\nEn = [0 500 700 900]';\nAn = [1200 100 0 0]';\nGn = En - An;\nGnAb = Gn.*(1 + p/100).^(-n);\nKI = cumsum(GnAb);\ntable(n,En,An,Gn,GnAb,KI)"),
  'Der letzte Wert von «KI» ist das Ergebnis. Achtung: Hier startet «n» bei **0**, weil heute mitzählt.',
  'Der **interne Zinsfuß** ist der Zinssatz, bei dem $K_I = 0$ wird. Dafür suchst du die Nullstelle von',
  F(R`P(q)=G_0q^n+G_1q^{n-1}+\cdots+G_n`),
+ N(E('vpasolve', 'qNull = vpasolve(P(q) == 0, q, [1 2])', 'syms q\nP(q) = -1000*q^2 + 600*q + 550;', ['vpasolve', 'Löst eine Gleichung als **Kommazahl**. Gut, wenn «solve» nichts Schönes findet.'], ['P(q) == 0', 'Die Gleichung.'], ['q', 'Gesuchter Buchstabe.'], ['[1 2]', 'In welchem Bereich soll gesucht werden? q liegt zwischen 1 (0 %) und 2 (100 %).']),
+ C('syms q real\nP(q) = -1000*q^2 + 600*q + 550;\nqNull = vpasolve(P(q) == 0, q, [1 2]);\npInt = double(100*(qNull - 1))'),
+ 'Der interne Zinsfuß ist hier 10 %. Ist das Ergebnis leer, liegt im angegebenen Bereich keine Lösung.'),
  'Ist der Gewinn **immer gleich** $G$, hilft die geometrische Summe:',
  F(R`K_I=G\cdot\frac{1-q^{n+1}}{q^n-q^{n+1}}`),
  code('Zinse «Gn» mit dem Faktor «q» ab. «n» ist die Spalte der Jahre. Name: «GnAb».', 'GnAb = Gn.*q.^(-n)', { s: "q = 1.1\nn = (0:3)'\nGn = [-1200; 400; 700; 900]", h: 'Zweimal elementweise rechnen: .* und .^' }),
  mc('Der Kapitalbarwert ist bei 10 % positiv, bei 20 % negativ. Was weißt du über den internen Zinsfuß?', ['Er liegt zwischen 10 % und 20 %', 'Er ist größer als 20 %', 'Er ist genau 15 %'], 'Dazwischen muss $K_I$ einmal null werden.') ] },
+{ t: 'Mehrere Zahlungen zu verschiedenen Zeiten', neu: 'zahlungen', b: [
+ 'Du kannst Geldbeträge nur vergleichen, wenn sie **am selben Tag** gelten. 1000 € heute sind mehr wert als 1000 € in fünf Jahren, weil du sie heute anlegen könntest.',
+ L('In die **Zukunft** schieben: **mal** $q^{\\text{Jahre}}$', 'Auf **heute** zurückholen: **geteilt durch** $q^{\\text{Jahre}}$'),
+ S('Du bekommst 2000 € in 2 Jahren und 3000 € in 5 Jahren. Was ist das heute wert, bei 4 %?', ['Der Faktor für ein Jahr:', 'q = 1 + 4/100;'], ['Die erste Zahlung zwei Jahre zurückholen.', 'B1 = 2000/q^2'], ['Die zweite fünf Jahre zurückholen.', 'B2 = 3000/q^5'], ['Jetzt gelten beide für heute, also darf ich addieren.', 'K0 = B1 + B2', 'Etwa 4314,89 €, also deutlich weniger als die 5000 € auf dem Papier.']),
+ 'Bei vielen Zahlungen wird die Zeile lang. Mit drei Punkten geht sie in der nächsten Zeile weiter:',
+ C('q = 1.04;\nK0 = 2000/q^2 ...\n   + 3000/q^5 ...\n   + 1000/q^6', { run: 1 }),
+ num('1100 € in einem Jahr, 10 % Zinsen. Wie viel ist das heute wert (in €)?', 1000, '1100/1.1', '$1100:1{,}1$'),
+ num('Du bekommst 500 € in 1 Jahr und 500 € in 2 Jahren, 5 % Zinsen. Barwert in €? (2 Nachkommastellen)', 929.71, '500/1.05+500/1.05^2', '$476{,}19+453{,}51$', { tol: 0.011 }),
+ mc('Du zahlst heute 800 € ein. Wie viel ist das in 3 Jahren?', ['$800\\cdot q^3$', '$800 : q^3$', '$800\\cdot 3q$'], 'In die Zukunft: mal q hoch Jahre.') ] },
 ], test: [
  num('3000 € werden 120 Tage mit 5 % einfach verzinst. Endkapital in €?', 3050, '3000*(1+5/100*120/360)', '$t = \\frac{1}{3}$ Jahr, also 50 € Zinsen.'),
  num('Wie viele Zinstage sind es vom 12. Januar bis zum 8. Mai?', 116, '(30-12)+3*30+8', '$18 + 90 + 8 = 116$.'),

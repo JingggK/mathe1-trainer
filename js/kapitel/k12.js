@@ -1,9 +1,11 @@
-import { R, C, F, T, W, X, L, mc, num, code, gap, ord } from './h.js';
+import { N, E, S, R, C, F, T, W, X, L, mc, num, code, gap, ord } from './h.js';
 export default { id: 'matrizen', t: 'Matrizen und Gleichungssysteme', sub: 'Produkt, Inverse, Rang, Kern', lessons: [
 { t: 'Matrix mal Vektor', b: [
  'Eine Matrix fasst viele Rechnungen zusammen. Regel: **Zeile mal Spalte**.',
  F(R`\begin{pmatrix}1&2\\3&4\end{pmatrix}\cdot\begin{pmatrix}5\\6\end{pmatrix}=\begin{pmatrix}1\cdot 5+2\cdot 6\\3\cdot 5+4\cdot 6\end{pmatrix}\qquad =\begin{pmatrix}17\\39\end{pmatrix}`),
+ N(S('Ein Einkauf als Matrix', ['Apfel 2 €, Brot 3 €. Anna kauft 4 Äpfel und 1 Brot, Ben 0 Äpfel und 5 Brote.'], ['Jede Person ist eine **Zeile**: Anna $(4,1)$, Ben $(0,5)$.', 'A = [4 1; 0 5];'], ['Die Preise sind eine **Spalte**.', 'x = [2; 3];'], ['Annas Zeile mal Preisspalte: $4\\cdot 2+1\\cdot 3=11$. Bens Zeile: $0\\cdot 2+5\\cdot 3=15$.', 'A*x', 'Mehr ist Matrix mal Vektor nicht: Zeile für Zeile malnehmen und addieren.'])),
  C('A = [1 2; 3 4];\nx = [5; 6];\nA*x', { run: 1 }),
+ N(E('A*B', 'y = A*x', 'A = [1 2; 3 4]; x = [5; 6];', ['A', 'Steht links. Jede Zeile von A wird benutzt.'], ['*', '**Ohne** Punkt, denn hier ist wirklich „Zeile mal Spalte“ gemeint.'], ['x', 'Steht rechts, als Spalte.'])),
  L('Spalten links = Zeilen rechts, sonst geht es nicht.', '**Reihenfolge zählt**: $A\\cdot B\\ne B\\cdot A$', 'Die **Einheitsmatrix** $I$ ist die „1“: $A\\cdot I = A$. In MATLAB «eye(n)».'),
  'So passt sich die Einheitsmatrix automatisch an A an:',
  C('A = sym([1 2; 3 4]);\nI = sym(eye(size(A)))'),
@@ -13,6 +15,10 @@ export default { id: 'matrizen', t: 'Matrizen und Gleichungssysteme', sub: 'Prod
  'Die **Inverse** $A^{-1}$ macht die Matrix rückgängig: $A^{-1}A = I$. Es gibt sie nur, wenn die **Determinante** nicht null ist.',
  F(R`\det\begin{pmatrix}a&b\\c&d\end{pmatrix}=ad-bc,\qquad \begin{pmatrix}a&b\\c&d\end{pmatrix}^{-1}=\frac{1}{ad-bc}\begin{pmatrix}d&-b\\-c&a\end{pmatrix}`),
  C("sympref('FloatingPointOutput',false);\nA = sym([2 1; 5 3]);\ndet(A)\niA = inv(A)\niA*A"),
+ N(E('det', 'd = det(A)', 'A = [2 1; 5 3];', ['det', 'Eine Kennzahl der Matrix. Wichtig ist vor allem: Ist sie null oder nicht?'], ['(A)', 'Eine quadratische Matrix.']),
+ E('inv', 'iA = inv(A)', 'A = [2 1; 5 3];', ['inv', 'Kurz für „inverse“, der Rückwärtsgang der Matrix.'], ['(A)', 'Eine quadratische Matrix, deren Determinante nicht null ist.']),
+ S('Inverse von $\\begin{pmatrix}4&3\\\\2&2\\end{pmatrix}$ von Hand', ['Determinante: über Kreuz, $4\\cdot 2-3\\cdot 2=2$. Nicht null, also gibt es eine Inverse.'], ['Auf der Hauptdiagonalen **tauschen**: 2 und 4.'], ['Bei den anderen beiden das **Vorzeichen** drehen: −3 und −2.'], ['Alles durch die Determinante teilen.', 'inv(sym([4 3; 2 2]))']),
+ 'Bei einer symbolischen Matrix mit Determinante 0 bekommst du keine Fehlermeldung, sondern überall «Inf». Das heißt: Es gibt keine Inverse.'),
  L('$\\det(A)\\ne 0$ → **regulär**, Inverse existiert', '$\\det(A) = 0$ → **singulär**, keine Inverse'),
  num('$\\det\\begin{pmatrix}3&2\\\\4&5\\end{pmatrix} = ?$', 7, 'det([3 2;4 5])', '$15-8 = 7$.', { tol: 1e-6 }),
  code('Berechne die Inverse von «L» in «iL».', 'iL = inv(L)', { s: 'L = sym([1/2 0; -1/4 1])' }),
@@ -22,6 +28,8 @@ export default { id: 'matrizen', t: 'Matrizen und Gleichungssysteme', sub: 'Prod
  F(R`\begin{matrix}x+2y=5\\3x-y=1\end{matrix}\qquad\Longleftrightarrow\quad\begin{pmatrix}1&2\\3&-1\end{pmatrix}\begin{pmatrix}x\\y\end{pmatrix}=\begin{pmatrix}5\\1\end{pmatrix}`),
  'In MATLAB löst du es mit dem **Backslash**:',
  C('A = sym([1 2; 3 -1]);\nb = sym([5; 1]);\nx = A\\b\nisequal(A*x,b)'),
+ N(E('A\\b', 'x = A\\b', 'A = [1 2; 3 -1]; b = [5; 1];', ['A', 'Die Matrix mit den Zahlen vor den Unbekannten.'], ['\\', '„Löse!“ Das ist der **umgekehrte** Schrägstrich.'], ['b', 'Die rechte Seite, als Spalte.']),
+ S('Von den Gleichungen zur Matrix: $x+z=4$ und $2x-y=1$ und $y+3z=9$', ['Schreibe jede Gleichung mit **allen** Unbekannten. Fehlt eine, steht dort eine 0: $1x+0y+1z=4$.'], ['Jede Gleichung wird eine Zeile, nur mit den Zahlen.', 'A = sym([1 0 1; 2 -1 0; 0 1 3]);'], ['Die rechten Seiten werden eine Spalte.', 'b = sym([4; 1; 9]);'], ['Lösen.', 'x = A\\b'], ['Probe: Setze ein und vergleiche. Nimm dafür einen **neuen** Namen, sonst überschreibst du b.', 'bP = A*x;\nisequal(bP,b)', '«isequal» fragt: „Ist alles gleich?“ Die 1 heißt ja.'])),
  'Die letzte Zeile ist die Probe: Eine **1** heißt „stimmt“.',
  W('«A\\b», nicht «A/b»! Eselsbrücke: Der Strich lehnt sich an die Matrix an, durch die geteilt wird. Auf dem Mac tippst du «\\» mit **⌥ ⇧ 7**.'),
  'Von Hand geht es mit dem **Gauß-Verfahren**: Zeilen so addieren, dass unten links Nullen entstehen, dann von unten nach oben einsetzen.',
@@ -30,6 +38,8 @@ export default { id: 'matrizen', t: 'Matrizen und Gleichungssysteme', sub: 'Prod
 { t: 'Rang: Wie viele Lösungen gibt es?', b: [
  'Der **Rang** zählt, wie viele Zeilen wirklich neue Information bringen. Damit entscheidest du über die Lösbarkeit. $n$ ist die Zahl der Unbekannten:',
  L('$\\text{Rang}(A) \\ne \\text{Rang}(A|b)$ → **keine Lösung** (Widerspruch)', '$\\text{Rang}(A) = \\text{Rang}(A|b) = n$ → **genau eine** Lösung', '$\\text{Rang}(A) = \\text{Rang}(A|b) < n$ → **unendlich viele** Lösungen'),
+ N('Ein Beispiel zum Verstehen. Zwei Leute sagen dir etwas über Preise:',
+ L('„Apfel plus Brot kosten 5 €.“ „Zwei Äpfel und zwei Brote kosten 10 €.“ → Der zweite Satz sagt nichts Neues. **Unendlich viele** Lösungen.', '„Apfel plus Brot kosten 5 €.“ „Zwei Äpfel und zwei Brote kosten 12 €.“ → Widerspruch. **Keine** Lösung.', '„Apfel plus Brot kosten 5 €.“ „Ein Brot kostet 3 €.“ → **Genau eine** Lösung.')),
  C("A = sym([1 2; 2 4]);\nrank(A)\nrank([A sym([3; 6])])\nrank([A sym([3; 7])])"),
  'Mit b = (3; 6) gibt es unendlich viele Lösungen, mit b = (3; 7) keine.',
  T('**Merksatz: Erst „lösbar?“, dann „eindeutig?“.** Genau so ist auch das doppelte «if» in Aufgabe 5 aufgebaut.'),
@@ -42,8 +52,11 @@ export default { id: 'matrizen', t: 'Matrizen und Gleichungssysteme', sub: 'Prod
  F(R`\vec{x}=\vec{x}_s+\lambda\cdot\vec{k}`),
  '(eine spezielle Lösung $\\vec x_s$ plus beliebig viel vom Kernvektor $\\vec k$)',
  C("sympref('FloatingPointOutput',false);\nA = sym([1 2; 2 4]);\nKernA = null(A)\nsyms lambda\nNullVec = A*(lambda*KernA)"),
+ N(E('null', 'KernA = null(A)', 'A = sym([1 2; 2 4]);', ['null', 'Sucht alle Vektoren, die A zu null macht.'], ['(A)', 'Die Matrix. Steht in der Antwort „Empty sym“, ist das **kein Fehler**: Es gibt nur den Nullvektor.']),
+ C("sympref('FloatingPointOutput',false);\nA = sym([1 1 0; 0 1 1]);\nb = sym([2; 3]);\nsyms lambda\nx = A\\b + lambda*null(A)\nisequal(expand(A*x),b)"),
+ 'Die Warnung „Solution is not unique“ ist hier normal. Sie sagt nur: Es gibt noch mehr Lösungen. Setzt du für $\\lambda$ irgendeine Zahl ein, bekommst du eine davon.'),
  'So sieht die komplette Fallunterscheidung aus:',
- gap('Ergänze die Lösbarkeits-Prüfung.', "RangL  = ⟦rank(L)⟧\nRangLy = ⟦rank([L yb])⟧\nn      = ⟦min(size(L))⟧\nif ⟦RangL == RangLy⟧          % lösbar?\n    if ⟦RangL == n⟧           % eindeutig?\n        disp('LGS eindeutig lösbar')\n        xb = ⟦L\\yb⟧\n    else\n        disp('LGS lösbar, aber nicht eindeutig')\n    end\nelse\n    disp('LGS nicht lösbar')\nend", { s: 'L = sym([1/2 -1/2; -1/4 1])\nyb = sym([1; 2])' }),
+ gap('Ergänze die Lösbarkeits-Prüfung.', "RangL  = ⟦rank(L)⟧\nRangLy = ⟦rank([L yb])⟧\nn      = ⟦min(size(L))⟧\nif ⟦RangL == RangLy⟧          % lösbar?\n    if ⟦RangL == n⟧           % eindeutig?\n        disp('LGS eindeutig lösbar')\n        xb = ⟦L\\yb⟧\n    else\n        disp('LGS lösbar, aber nicht eindeutig')\n    end\nelse\n    disp('LGS nicht lösbar')\nend", { s: 'L = sym([1/2 -1/2; -1/4 1])\nyb = sym([1; 2])', typ: 5 }),
  mc('Was liefert «null(A)» bei einer **invertierbaren** Matrix?', ['Eine leere Matrix, denn der Kern ist nur der Nullvektor', 'Die Inverse', 'Eine Fehlermeldung'], '') ] },
 ], test: [
  num('$\\det\\begin{pmatrix}1&2\\\\3&4\\end{pmatrix} = ?$', -2, 'det([1 2;3 4])', '$4-6$', { tol: 1e-6 }),

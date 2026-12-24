@@ -1,4 +1,4 @@
-import { R, C, F, T, W, X, L, mc, num, code, gap, ord } from './h.js';
+import { N, E, S, R, C, F, T, W, X, L, mc, num, code, gap, ord } from './h.js';
 export default { id: 'start', t: 'MATLAB von null', sub: 'Fenster, Variablen, Rechnen, Fehlermeldungen', lessons: [
 { t: 'Was ist MATLAB überhaupt?', b: [
  'MATLAB ist ein sehr starker Taschenrechner, dem du **Zeile für Zeile Anweisungen** schreibst. Du brauchst dafür keine Vorkenntnisse.',
@@ -6,6 +6,7 @@ export default { id: 'start', t: 'MATLAB von null', sub: 'Fenster, Variablen, Re
  L('**Command Window**: Hier tippst du eine Zeile, drückst Enter und siehst sofort das Ergebnis.', '**Editor / Live Editor**: Hier schreibst du mehrere Zeilen und speicherst sie. Dateien mit «.m» sind normale Skripte, mit «.mlx» Live-Skripte mit Text, Formeln und Ausgabe.', '**Workspace**: Hier siehst du alle Variablen, die es gerade gibt.'),
  'Die einfachste Anweisung ist eine Rechnung:',
  C('2 + 3*4', { run: 1 }),
+ N('**So lernst du hier:** Ich erkläre dir eine Sache, du siehst ein Beispiel, dann bist du dran. In die dunklen Kästen mit dem Knopf **Ausführen** kannst du direkt hineintippen. Ändere ruhig Zahlen und schau, was passiert. Kaputt machen kannst du nichts.'),
  'Ohne Namen speichert MATLAB das Ergebnis in der Variablen «ans» (von „answer“). Punkt vor Strich gilt wie gewohnt.',
  T('In dieser App gibt es unter **Üben → Konsole** ein Mini-MATLAB. Damit probierst du die Grundlagen auch am Handy aus.'),
  mc('Wo tippst du eine einzelne Zeile ein und siehst sofort das Ergebnis?', ['Im Command Window', 'Im Workspace', 'In der Hilfe'], 'Das Command Window führt jede Zeile sofort aus. Der Workspace zeigt nur an, welche Variablen es gibt.'),
@@ -13,6 +14,8 @@ export default { id: 'start', t: 'MATLAB von null', sub: 'Fenster, Variablen, Re
 { t: 'Variablen: Werte mit Namen', b: [
  'Eine **Variable** ist eine beschriftete Schachtel. Mit «=» legst du etwas hinein: **links der Name, rechts der Wert**.',
  C('N = 12\npreis = 4.5\ngesamt = N*preis', { run: 1 }),
+ N(E('=', 'N = 12', ['N', 'Der Name der Schachtel. In der Klausur ist er vorgegeben, und du darfst ihn nicht ändern.'], ['=', '„Lege hinein“. MATLAB rechnet zuerst die rechte Seite aus und legt das Ergebnis dann links hinein.'], ['12', 'Der Inhalt. Das kann eine Zahl sein oder eine ganze Rechnung.']),
+ S('Aus einem Satz eine Zeile machen: „Berechne das Doppelte von N und nenne es D.“', ['Eine Schachtel «N» muss es schon geben. Sonst weiß MATLAB nicht, was N ist.', 'N = 12;'], ['Wie soll das Ergebnis heißen? **D**. Der Name kommt nach links. Was soll gerechnet werden? Das Doppelte von N. Die Rechnung kommt nach rechts.', 'D = 2*N', 'Dieses Muster gilt für fast jede Zeile in der Klausur: **Name = Rechnung**.'])),
  'Das «=» heißt also nicht „ist gleich“, sondern **„wird zu“**. Deshalb ist auch das hier erlaubt:',
  C('x = 5;\nx = x + 1', { run: 1 }),
  W('**Groß- und Kleinschreibung zählt.** «N» und «n» sind zwei verschiedene Variablen. In den Klausuren kommen oft beide in derselben Aufgabe vor.'),
@@ -25,23 +28,33 @@ export default { id: 'start', t: 'MATLAB von null', sub: 'Fenster, Variablen, Re
  'Drei kleine Dinge, die in **jeder** Aufgabe vorkommen:',
  L('**«;» am Ende** unterdrückt die Ausgabe. Gerechnet wird trotzdem.', '**«%»** leitet einen Kommentar ein. MATLAB ignoriert alles dahinter.', '**«clear»** löscht alle Variablen. So startest du sauber.'),
  C('% workspace löschen\nclear\n% maximaler Index\nN = 10;      % still\nM = N + 1    % mit Ausgabe'),
+ N(E(';', 'N = 10;', ['N = 10', 'Die normale Zeile.'], [';', '„Sei still.“ MATLAB rechnet, zeigt aber nichts an. Gut bei langen Listen, die sonst den Bildschirm füllen.']),
+ E('%', 'N = 10 % maximaler Index', ['%', 'Ab hier liest MATLAB nicht weiter. Der Rest ist eine Notiz für Menschen.']),
+ E('clear', 'clear', ['clear', 'Wirft alle Schachteln weg. Damit stören keine alten Werte aus der vorigen Aufgabe.'])),
  X('In den Klausurvorlagen sagen dir die Kommentare, **was in die nächste Zeile gehört und wie viele Punkte es gibt**, zum Beispiel „% Folge der Glieder an [1 Punkt]“. Lies sie wie eine Anleitung.'),
  mc('Was bewirkt das Semikolon in «A = 5;»?', ['A wird gespeichert, aber nicht angezeigt', 'A wird nicht gespeichert', 'A wird gelöscht'], 'Das Semikolon schaltet nur die Anzeige ab.'),
  code('Speichere 3 in «k», **ohne** dass etwas angezeigt wird.', 'k = 3;', { w: 'Das Semikolon am Zeilenende macht die Zeile still.' }) ] },
 { t: 'Rechenzeichen und Funktionen', b: [
  L('«+» «-» «*» «/» für die Grundrechenarten', '«^» für Potenzen: «2^5» ist $2^5$', '«sqrt(x)» Wurzel, «abs(x)» Betrag, «exp(x)» $e^x$, «log(x)» natürlicher Logarithmus', '«pi» ist $\\pi$'),
  C('2^5\nsqrt(16)\nabs(-7)\nexp(1)', { run: 1 }),
+ N('**So ist jeder Befehl gebaut:** erst der Name, dann eine runde Klammer, und darin steht, womit der Befehl arbeiten soll. Braucht er mehrere Angaben, trennst du sie mit Kommas.',
+ E('sqrt', 's = sqrt(16)', ['sqrt', 'Kurz für „square root“, also Wurzel.'], ['(16)', 'Woraus soll die Wurzel gezogen werden?'], ['s =', 'So bekommt das Ergebnis einen Namen, und du kannst später damit weiterrechnen.']),
+ E('abs', 'b = abs(-7)', ['abs', 'Kurz für „absolute value“, der Betrag. Das Minus fällt weg.'], ['(-7)', 'Die Zahl, um die es geht.']),
+ E('exp', 'y = exp(2)', ['exp', 'Die e-Funktion. In MATLAB schreibst du nie „e^2“.'], ['(2)', 'Das, was oben in der Hochzahl steht: $e^2$.']),
+ E('log', 'x = log(5)', ['log', 'Achtung, das ist $\\ln$, der natürliche Logarithmus.'], ['(5)', 'Die Zahl, von der du den Logarithmus willst.'])),
  W('MATLAB versteht **kein unsichtbares Mal**. $2x$ musst du als «2*x» schreiben und $3(x+1)$ als «3*(x+1)».'),
  W('«log» ist der **natürliche** Logarithmus $\\ln$. Die Zahl $e$ schreibst du als «exp(1)».'),
  'Bei Brüchen brauchst du oft Klammern. $\\frac{x-1}{x^2-2x}$ wird zu:',
  C('x = 3;\n(x - 1)/(x^2 - 2*x)', { run: 1 }),
+ N(S('Den Bruch $\\frac{x+2}{3x}$ eintippen', ['Wir brauchen ein x zum Rechnen.', 'x = 4;'], ['Zähler (oben): «x + 2». Er besteht aus zwei Teilen, also Klammern darum.'], ['Nenner (unten): Das unsichtbare Mal sichtbar machen, «3*x». Auch das sind zwei Teile, also Klammern.'], ['Mit «/» verbinden.', 'y = (x + 2)/(3*x)', '**Faustregel:** Oben und unten immer einklammern. Eine Klammer zu viel schadet nie, eine zu wenig kostet Punkte.'])),
  code('«x» ist gegeben. Berechne $y = \\frac{x+1}{2x}$.', 'y = (x + 1)/(2*x)', { s: 'x = 5', h: 'Zähler und Nenner beide in Klammern.', w: 'Ohne die zweite Klammer rechnet MATLAB «(x+1)/2*x», also erst durch 2 und dann **mal** x.' }),
  num('Was ergibt «8/2*4»?', 16, '8/2*4', 'MATLAB rechnet von links nach rechts: erst $8/2 = 4$, dann mal 4.'),
  code('Berechne $\\sqrt{3}/2$ und speichere es in «s».', 's = sqrt(3)/2', { w: 'Diesen Wert brauchst du später bei den Eigenwert-Aufgaben oft.' }) ] },
 { t: 'Fehlermeldungen verstehen', b: [
  'Fehler sind normal. MATLAB sagt dir meistens ziemlich genau, was los ist. Diese Meldungen siehst du am häufigsten:',
  L('**Unrecognized function or variable \'x\'**: «x» gibt es nicht. Tippfehler, falsche Groß-/Kleinschreibung, oder die Zeile darüber wurde nicht ausgeführt.', '**Incorrect dimensions for matrix multiplication**: Größen passen nicht. Oft fehlt der Punkt: «.*» statt «*».', '**Invalid expression**: Klammer, Komma oder Rechenzeichen fehlt.', '**Index exceeds the number of array elements**: Du greifst auf ein Element zu, das es nicht gibt.', '**syms requires Symbolic Math Toolbox**: Die Erweiterung fehlt. Installiere sie über **Add-Ons**.'),
- T('Hilfe direkt in MATLAB: «help solve» zeigt eine Kurzhilfe, «doc solve» die ausführliche Seite mit Beispielen. Ob du sie in der Prüfung benutzen darfst, sagt dir eure Prüfungsordnung.'),
+ T('Hilfe direkt in MATLAB: «help solve» zeigt eine Kurzhilfe, «doc solve» die ausführliche Seite mit Beispielen. Zum Lernen ist das super. In der Prüfung solltest du nicht damit rechnen: Üblich ist dort nur die gedruckte Formelsammlung.'),
+ N(S('Was tun, wenn es rot wird?', ['Ruhig bleiben und die **Zeilennummer** in der Meldung suchen. Der Fehler sitzt dort oder eine Zeile darüber.'], ['Zähle in dieser Zeile die Klammern: Zu jeder „(“ gehört eine „)“.'], ['Suche nach einem fehlenden «*»: Steht irgendwo «2x» oder «3(»?'], ['Vergleiche jeden Namen Buchstabe für Buchstabe mit der Zeile, in der er entstanden ist. «Sn» und «sn» sind verschieden.'], ['Ändere **eine** Sache und führe neu aus. Nie drei Sachen auf einmal.'])),
  mc('MATLAB meldet: Unrecognized function or variable \'sn\'. In deinem Code steht «Sn = cumsum(an)». Was ist los?', ['Du hast «sn» statt «Sn» geschrieben', 'cumsum ist falsch', 'Das Semikolon fehlt'], 'Groß- und Kleinschreibung: «sn» existiert nicht, «Sn» schon.'),
  mc('Was hilft bei der Meldung „Invalid expression“ am ehesten?', ['Klammern und Rechenzeichen in der Zeile prüfen', 'MATLAB neu installieren', 'Die Variable umbenennen'], 'Die Zeile ist falsch geschrieben. Meist fehlt eine Klammer oder ein «*».') ] },
 ], test: [

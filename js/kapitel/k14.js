@@ -1,13 +1,15 @@
-import { R, C, F, T, W, X, L, fig, mc, num, code, gap, ord } from './h.js';
+import { N, E, S, R, C, F, T, W, X, L, fig, mc, num, code, gap, ord } from './h.js';
 const AS = 'A = sym([1/2 1/4; 1/2 3/4])\nx0 = sym([6; 0])\nn = 5';
 export default { id: 'eigenwerte', t: 'Eigenwerte und Dynamik', sub: 'Eigenvektoren, Volkswirtschaft mit 2 Sektoren', exam: 6, lessons: [
 { t: 'Was ist ein Eigenvektor?', b: [
+ N('Stell dir ein Gummituch vor, das du in eine Richtung ziehst. Die meisten Pfeile, die darauf gemalt sind, kippen dabei. Aber manche zeigen danach noch **genau in dieselbe Richtung** und sind nur länger oder kürzer. Das sind die Eigenvektoren.'),
  'Normalerweise dreht und streckt eine Matrix einen Vektor. **Eigenvektoren** werden nur gestreckt, ihre Richtung bleibt. Der Streckfaktor ist der **Eigenwert** $\\lambda$:',
  F(R`A\vec{e}=\lambda\vec{e}`),
  'Berechnung von Hand in zwei Schritten:',
  L('Eigenwerte: $\\det(A-\\lambda I) = 0$ lösen', 'Eigenvektoren: für jedes $\\lambda$ das LGS $(A-\\lambda I)\\vec e=\\vec 0$ lösen'),
  'Beispiel $A=\\begin{pmatrix}2&1\\\\1&2\\end{pmatrix}$: $(2-\\lambda)^2-1=0$, also $\\lambda_1=1$ und $\\lambda_2=3$. Eigenvektoren: $(-1,1)$ und $(1,1)$.',
  C("sympref('FloatingPointOutput',false);\nA = sym([2 1; 1 2]);\n[S,D] = eig(A)"),
+ N(E('eig', '[S,D] = eig(A)', 'A = sym([2 1; 1 2]);', ['[S,D]', 'Zwei Ergebnisse. S: die Eigenvektoren, einer pro Spalte. D: die Eigenwerte auf der Diagonalen.'], ['eig', 'Kurz für „eigenvalues“.'], ['(A)', 'Die Matrix, am besten symbolisch, damit alles genau bleibt.'])),
  L('**S**: Eigenvektoren als **Spalten**', '**D**: Eigenwerte auf der **Diagonalen**, in derselben Reihenfolge'),
  T('Die Länge eines Eigenvektors ist egal: $(1,1)$ und $(5,5)$ sind derselbe Eigenvektor.'),
  mc('Eigenwerte von $\\begin{pmatrix}4&7\\\\0&2\\end{pmatrix}$?', ['4 und 2', '4 und 7', '7 und 0'], 'Bei Dreiecksmatrizen stehen die Eigenwerte auf der Diagonalen.'),
@@ -15,6 +17,7 @@ export default { id: 'eigenwerte', t: 'Eigenwerte und Dynamik', sub: 'Eigenvekto
 { t: 'A = S·D·S⁻¹ und warum das hilft', b: [
  'Mit S und D lässt sich A zerlegen:',
  F(R`A=S\,D\,S^{-1}\qquad\Rightarrow\qquad A^n=S\,D^n\,S^{-1}`),
+ N('In Worten, von rechts nach links gelesen: $S^{-1}$ stellt alles in die Sprache der Eigenvektoren um. $D^n$ streckt dort n-mal, das ist kinderleicht. $S$ übersetzt wieder zurück.'),
  'Der Vorteil: $D^n$ ist ganz leicht, denn du nimmst nur die Zahlen auf der Diagonalen hoch n.',
  C("sympref('FloatingPointOutput',false);\nA = sym([2 1; 1 2]);\n[S,D] = eig(A);\niS = inv(S);\nS*D*iS\nS*D^5*iS\nA^5"),
  W('Hier ist «D^n» **ohne** Punkt richtig, denn es ist eine echte Matrixpotenz.'),
@@ -44,10 +47,33 @@ export default { id: 'eigenwerte', t: 'Eigenwerte und Dynamik', sub: 'Eigenvekto
  mc('Eigenwerte 1 und −0,5. Was passiert langfristig?', ['Das System wird stabil', 'Es wächst unbegrenzt', 'Es stirbt aus'], '$(-0{,}5)^n$ geht gegen 0, der Teil mit $\\lambda=1$ bleibt.') ] },
 { t: 'Klausuraufgabe 6 komplett', b: [
  X('**15 Punkte**, in allen vier vorliegenden Klausuren die letzte Aufgabe. Plane Zeit dafür ein: Die Punkte sind mit dem Schema sehr gut machbar.'),
+ N('**Erst zusammen:** $A=\\begin{pmatrix}\\frac34&\\frac12\\\\\\frac14&\\frac12\\end{pmatrix}$, $\\vec x_0=(4,8)$, $n=4$ Perioden.',
+ S('Aufgabe 6, Zeile für Zeile', ['„Matrix A symbolisch“: Zeilen mit Semikolon trennen, Brüche einfach abtippen.', 'clear\nA = sym([3/4 1/2; 1/4 1/2])'], ['„passende symbolische Einheitsmatrix“: die Zeile kennst du aus Aufgabe 5.', 'I = sym(eye(size(A)))'], ['„Startspaltenvektor“ und „Anzahl der Perioden“:', 'x0 = sym([4; 8])\nn = 4'], ['„mit Nullen initialisieren (2 Zeilen, n Spalten)“: das leere Formular.', 'xt = sym(zeros(2,n));'], ['Schleife über alle Perioden. Jede Spalte ist A mal die Spalte davor.', "for t = 1:n\n    if t > 1\n        xt(:,t) = A*xt(:,t-1);\n    else\n        xt(:,t) = A*x0;\n    end\nend\nxt", 'In Runde 1 gibt es keine Spalte davor, deshalb nimmt man dort x0.'], ['„Eigenvektoren S und Eigenwerte D“:', '[S,D] = eig(A)'], ['„Inverse von S“:', 'iS = inv(S)'], ['„xn über die Matrixgleichung“: S, D hoch n, iS, x0.', 'xn = S*D^n*iS*x0'], ['„Vergleich von xt(n) mit xn“: Die n-te Spalte ist die letzte Periode.', "if xt(:,n) == xn\n    disp('Probe erfolgreich')\nend"], ['„Startvektor als Pfeil“:', "figure(1)\nq1 = quiver(0,0,x0(1),x0(2),'y','AutoScale','off','LineWidth',2);"], ['„x0, xt gegen die Perioden 0 bis n“: Perioden nach rechts, dann Start und alle Ergebnisse nebeneinander.', "figure(2)\np1 = plot(0:n,[x0 xt],'o-','LineWidth',1);", '0 bis 4 sind **fünf** Zeitpunkte. x0 plus 4 Spalten sind auch fünf. Passt.']),
+ '**Was heißt das Ergebnis?** Die Eigenwerte sind 1 und $\\frac14$. Der größte ist genau 1, also pendelt sich das System ein, hier bei $(8,4)$.',
+ 'Jetzt du:'),
  'Gegeben: $A=\\begin{pmatrix}\\frac12&\\frac14\\\\\\frac12&\\frac34\\end{pmatrix}$, $\\vec x_0=(6,0)$ als Spalte, $n=5$ Perioden.',
- gap('Vorlage', "A  = ⟦sym([1/2 1/4; 1/2 3/4])⟧\nI  = ⟦sym(eye(size(A)))⟧\nx0 = ⟦sym([6; 0])⟧\nn  = ⟦5⟧\nxt = ⟦sym(zeros(2,n))⟧;\n%! xt = [1 2 4 3 9; 5 1 7 2 6]\n%! t = 3\nfor t = ⟦1:n⟧\n    if t > 1\n        xt(:,t) = ⟦A*xt(:,t-1)⟧;\n    else\n        xt(:,t) = A*x0;\n    end\nend\n% Eigenvektoren und Eigenwerte\n⟦[S,D]⟧ = ⟦eig(A)⟧\n%! S = [-1 1/2; 1 1]\n%! D = [1/4 0; 0 1]\n% Inverse von S\niS = ⟦inv(S)⟧\n% xn über die Matrixgleichung\nxn = ⟦S*D^n*iS*x0⟧\n% Vergleich\nif ⟦xt(:,n) == xn⟧\n    disp('Probe erfolgreich')\nend\n% x0 als Pfeil\nq1 = ⟦quiver(0,0,x0(1),x0(2),'y','AutoScale','off','LineWidth',2)⟧;\n% x0 und xt gegen die Perioden 0 bis n\np1 = ⟦plot(0:n,[x0 xt],'o-','LineWidth',1)⟧;", {}),
+ gap('Vorlage', "A  = ⟦sym([1/2 1/4; 1/2 3/4])⟧\nI  = ⟦sym(eye(size(A)))⟧\nx0 = ⟦sym([6; 0])⟧\nn  = ⟦5⟧\nxt = ⟦sym(zeros(2,n))⟧;\n%! xt = [1 2 4 3 9; 5 1 7 2 6]\n%! t = 3\nfor t = ⟦1:n⟧\n    if t > 1\n        xt(:,t) = ⟦A*xt(:,t-1)⟧;\n    else\n        xt(:,t) = A*x0;\n    end\nend\n% Eigenvektoren und Eigenwerte\n⟦[S,D]⟧ = ⟦eig(A)⟧\n%! S = [-1 1/2; 1 1]\n%! D = [1/4 0; 0 1]\n% Inverse von S\niS = ⟦inv(S)⟧\n% xn über die Matrixgleichung\nxn = ⟦S*D^n*iS*x0⟧\n% Vergleich\nif ⟦xt(:,n) == xn⟧\n    disp('Probe erfolgreich')\nend\n% x0 als Pfeil\nq1 = ⟦quiver(0,0,x0(1),x0(2),'y','AutoScale','off','LineWidth',2)⟧;\n% x0 und xt gegen die Perioden 0 bis n\np1 = ⟦plot(0:n,[x0 xt],'o-','LineWidth',1)⟧;", { typ: 6 }),
  T('Schlägt der Vergleich trotz richtigem Code fehl, vereinfache **beide** Seiten: «simplify(expand(xt(:,n))) == simplify(expand(xn))». Steht «round(…)» schon in der Vorlage, dann nimm das. Bei Wurzeln und komplexen Eigenwerten sehen gleiche Werte manchmal verschieden aus.'),
  W('Beim letzten Plot beginnt die Achse bei **0** und die Werte bei **x0**: «0:n» und «[x0 xt]» haben beide n+1 Einträge.') ] },
+{ t: 'Eigenwerte Schritt für Schritt', neu: 'schritte', b: [
+ '«eig» macht alles auf einmal. Auf den Übungsblättern sollst du aber manchmal die einzelnen Schritte zeigen. Hier sind sie, ganz langsam.',
+ S('Eigenwerte und Eigenvektoren von $A=\\begin{pmatrix}5&2\\\\1&4\\end{pmatrix}$', ['Matrix, Einheitsmatrix und der Buchstabe $\\lambda$.', 'syms lambda\nA = sym([5 2; 1 4]);\nI = sym(eye(size(A)));'], ['Ziehe $\\lambda$ auf der Diagonalen ab.', 'M = A - lambda*I', 'Das ist einfach A, nur mit $5-\\lambda$ und $4-\\lambda$.'], ['Davon die Determinante. Von Hand: $(5-\\lambda)(4-\\lambda)-2\\cdot 1=\\lambda^2-9\\lambda+18$.', 'cp = det(M)'], ['Wo ist das null?', 'lam = solve(cp == 0, lambda)', 'Die Eigenwerte sind 3 und 6.'], ['Jetzt zu jedem Eigenwert den Vektor. Setze ihn für $\\lambda$ ein und frage nach dem Kern.', 'e1 = null(A - lam(1)*I)\ne2 = null(A - lam(2)*I)'], ['Probe für den ersten: A mal Vektor muss dasselbe sein wie Eigenwert mal Vektor.', 'isequal(A*e1,lam(1)*e1)', 'Die **1** heißt: stimmt.']),
+ 'Manchmal kommt ein Eigenwert **doppelt** vor. Dann liefert «null» oft zwei Vektoren auf einmal:',
+ C("sympref('FloatingPointOutput',false);\nA = sym([2 1 1; 1 2 1; 1 1 2]);\n[S,D] = eig(A)"),
+ W('Das klappt nicht immer: $\\begin{pmatrix}1&1\\\\0&1\\end{pmatrix}$ hat zweimal den Eigenwert 1, aber nur **eine** Richtung. Dann gibt es kein $S^{-1}$, und der Weg über $S\\,D\\,S^{-1}$ geht nicht.'),
+ E('diag', 'd = diag(D)', 'D = [3 0; 0 6];', ['diag', 'Holt die Zahlen von der Diagonalen als Liste heraus. Praktisch, um nur die Eigenwerte zu bekommen.'], ['(D)', 'Die Matrix.']),
+ E('isequal', 'isequal(S*D*iS,A)', 'A = sym([5 2; 1 4]); [S,D] = eig(A); iS = inv(S);', ['isequal', '„Sind beide **komplett** gleich?“ Antwort 1 oder 0.'], ['S*D*iS', 'Das Erste.'], ['A', 'Das Zweite.']),
+ num('$\\det(A-\\lambda I)=\\lambda^2-7\\lambda+10$. Wie groß ist der **größere** Eigenwert?', 5, 'max(roots([1 -7 10]))', '$(\\lambda-2)(\\lambda-5)$, also 2 und 5.', { tol: 1e-6 }),
+ code('Berechne den Eigenvektor zum Eigenwert 2 von «A» in «e1».', 'e1 = null(A - 2*I)', { s: 'A = sym([4 1; 2 3])\nI = sym(eye(size(A)))', h: 'null( A minus Eigenwert mal I )' }),
+ mc('Womit prüfst du, ob $\\vec e$ wirklich ein Eigenvektor ist?', ['$A\\vec e$ mit $\\lambda\\vec e$ vergleichen', '$A+\\vec e$ ausrechnen', 'Die Länge muss 1 sein'], 'Genau das ist die Definition.') ] },
+{ t: 'Zwei Altersgruppen', neu: 'gruppen', b: [
+ 'Ein typisches Beispiel für Aufgabe 6: Eine Bevölkerung besteht aus **Jungen** (J) und **Alten** (R). Jedes Jahr passiert dreierlei.',
+ L('Von 100 Jungen kommen 6 Kinder dazu (Geburten $b=0{,}06$).', 'Von 100 Jungen wechseln 4 zu den Alten ($r=0{,}04$).', 'Von 100 Alten sterben 8 ($d=0{,}08$).'),
+ S('Aus dem Text eine Matrix machen', ['Junge im nächsten Jahr: die alten Jungen, plus Geburten, minus Wechsler. $J_{neu}=(1+0{,}06-0{,}04)\\cdot J=1{,}02\\cdot J$.', 'b = sym(6)/100; r = sym(4)/100; d = sym(8)/100;'], ['Alte im nächsten Jahr: die Wechsler, plus die Alten, die nicht sterben. $R_{neu}=0{,}04\\cdot J+0{,}92\\cdot R$.'], ['Erste Gleichung ist Zeile 1, zweite ist Zeile 2. Kommt R in der ersten nicht vor, steht dort 0.', 'A = [1+b-r 0; r 1-d]'], ['Eigenwerte ablesen. Bei einer Dreiecksmatrix stehen sie auf der Diagonalen: 1,02 und 0,92.', '[S,D] = eig(A)'], ['**Deuten:** Der größte Eigenwert ist 1,02. Langfristig wächst also alles um 2 % im Jahr.'], ['Der Eigenvektor dazu verrät das Verhältnis: 5 Junge auf 2 Alte. Dorthin pendelt es sich ein.', 'v = null(A - (1+b-r)*sym(eye(2)))']),
+ 'Auf dem Blatt gibt es dafür mehrere Szenarien. Die schaltest du mit «switch» um, siehe Kapitel „Entscheiden, Wiederholen, Zeichnen“. An der Rechnung ändert sich nichts.',
+ T('Vergleichst du gerundete Ergebnisse, dann runde **beide** Seiten gleich: «isequal(round(double(xt(:,n)),1),round(double(xn),1))».'),
+ num('$b=0{,}03$, $r=0{,}05$. Um welchen Faktor ändern sich die Jungen pro Jahr?', 0.98, '1+0.03-0.05', '$1+0{,}03-0{,}05$. Kleiner als 1, also werden es weniger.', { tol: 1e-6 }),
+ mc('Der größte Eigenwert ist 0,97. Was passiert langfristig?', ['Die Bevölkerung schrumpft', 'Sie wächst', 'Sie bleibt gleich'], 'Jedes Jahr mal 0,97, also 3 % weniger.') ] },
 ], test: [
  mc('Was steht in den Spalten von S bei «[S,D] = eig(A)»?', ['Die Eigenvektoren', 'Die Eigenwerte', 'Die Inverse von A'], ''),
  mc('Eigenwerte von $\\begin{pmatrix}3&1\\\\0&1\\end{pmatrix}$?', ['3 und 1', '3 und 0', '1 und 0'], 'Dreiecksmatrix: Diagonale ablesen.'),
