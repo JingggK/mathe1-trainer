@@ -1,5 +1,5 @@
 // Kleiner Umwandler: TeX-Teilmenge → MathML (läuft ohne Bibliothek und offline)
-const SY = { cdot: '·', pi: 'π', varphi: 'φ', lambda: 'λ', sum: '∑', int: '∫', cdots: '⋯', ldots: '…', ge: '≥', le: '≤', ne: '≠', pm: '±', infty: '∞', cup: '∪', in: '∈', to: '→', times: '×', prime: '′', Longleftrightarrow: '⟺', Rightarrow: '⇒' };
+const SY = { cdot: '·', pi: 'π', varphi: 'φ', lambda: 'λ', sum: '∑', int: '∫', cdots: '⋯', ldots: '…', ge: '≥', le: '≤', approx: '≈', ne: '≠', pm: '±', infty: '∞', cup: '∪', in: '∈', to: '→', times: '×', prime: '′', Longleftrightarrow: '⟺', Rightarrow: '⇒' };
 const IDENT = new Set(['pi', 'varphi', 'lambda', 'infty']), FN = new Set(['ln', 'tan', 'sin', 'cos', 'arctan', 'arccos', 'det', 'lim']);
 const BIG = new Set(['sum', 'int', 'lim']), BB = { R: 'ℝ', N: 'ℕ', C: 'ℂ' };
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

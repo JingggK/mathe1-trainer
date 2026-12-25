@@ -1,5 +1,5 @@
 import { KAPITEL } from './kapitel/index.js'; import { OUT } from './outputs.js'; import { hash } from './hash.js'; import { tex, texBlock } from './tex.js'; import { figur } from './fig.js';
-import { check, Env, parse, clean, MatlabError } from './matlab.js'; import { klausur, zufall, rng, teile, loesung, vorlage, verdeckt, FEST } from './klausur.js'; import { BEFEHLE, NAMEN, FEHLER, CHECK } from './lexikon.js';
+import { check, Env, parse, clean, MatlabError } from './matlab.js'; import { klausur, zufall, rng, teile, loesung, vorlage, verdeckt, FEST } from './klausur.js'; import { hilfe } from './hilfe.js'; import { BLAETTER, PRUEFUNG } from './blaetter.js'; import { BEFEHLE, NAMEN, FEHLER, CHECK } from './lexikon.js';
 
 /* ---------- Hilfen ---------- */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -22,10 +22,10 @@ function toast(t) { const n = el(`<div class="toast" role="status">${esc(t)}</di
 async function copy(t) { try { await navigator.clipboard.writeText(t); toast('Kopiert. Jetzt in MATLAB einfügen.'); } catch { toast('Kopieren ging hier nicht. Markiere den Text und kopiere ihn von Hand.'); } }
 
 const MAP = new Map(); // id → Frage
-KAPITEL.forEach((k) => { k.lessons.forEach((l, i) => l.b.forEach((b, j) => b.q && MAP.set(`${k.id}.${i}.${j}`, b))); k.test.forEach((b, j) => MAP.set(`${k.id}.t.${j}`, b)); });
+KAPITEL.forEach((k) => [...k.lessons.flatMap((l) => l.b), ...k.test].forEach((b) => b.id && MAP.set(b.id, b)));
 for (const id in S.wrong) if (!MAP.has(id)) delete S.wrong[id];
 const merke = (id, ok) => { if (!id) return; if (!ok) S.wrong[id] = 2; else if (S.wrong[id]) { S.wrong[id]--; if (S.wrong[id] <= 0) delete S.wrong[id]; } save(); };
-const lessonsDone = (k) => k.lessons.filter((_, i) => S.done[`${k.id}.${i}`]).length;
+const lessonsDone = (k) => k.lessons.filter((l) => S.done[l.id]).length;
 const passed = (k) => (S.test[k.id]?.best || 0) >= 80;
 
 /* ---------- Code-Eingabe mit Zeichenleiste ---------- */
@@ -34,13 +34,22 @@ const bar = el(`<div class="keys" hidden role="toolbar" aria-label="Sonderzeiche
 document.body.append(bar);
 let feld = null;
 const insert = (f, t) => { const a = f.selectionStart ?? f.value.length, b = f.selectionEnd ?? a; f.setRangeText(t, a, b, 'end'); f.dispatchEvent(new Event('input', { bubbles: true })); };
-bar.addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (b) { e.preventDefault(); b.dataset.x = e.clientX; } });
+// Solange der Finger auf der Leiste liegt, bleibt sie offen. Sonst verschwindet sie in Safari, bevor der Tipp ankommt.
+let halten = false; bar.addEventListener('pointerdown', () => { halten = true; });
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => setTimeout(() => { halten = false; zu(); }, 300));
 bar.addEventListener('mousedown', (e) => e.preventDefault());
 bar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && feld) { insert(feld, b.textContent); feld.focus({ preventScroll: true }); } });
 const place = () => { const v = window.visualViewport; if (v) bar.style.bottom = `${Math.max(0, window.innerHeight - v.height - v.offsetTop)}px`; };
 window.visualViewport?.addEventListener('resize', place); window.visualViewport?.addEventListener('scroll', place);
 document.addEventListener('focusin', (e) => { if (e.target.matches?.('.cin')) { feld = e.target; bar.hidden = false; document.body.classList.add('typing'); place(); } });
-document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches?.('.cin')) { bar.hidden = true; document.body.classList.remove('typing'); } }, 60));
+function zu() { if (!halten && !document.activeElement?.matches?.('.cin')) { bar.hidden = true; document.body.classList.remove('typing'); } }
+document.addEventListener('focusout', () => setTimeout(zu, 60));
+// Wer einfach lostippt, ohne vorher ins Feld zu klicken, landet im nächsten sichtbaren leeren Feld
+document.addEventListener('keydown', (e) => {
+  if (e.key.length !== 1 || e.key === ' ' || e.metaKey || e.ctrlKey || e.isComposing || document.activeElement?.matches?.('input,textarea,select')) return;
+  const da = $$('#main .cin:not(.edit), #main .nin').filter((i) => { const r = i.getBoundingClientRect(); return !i.disabled && r.width && r.bottom > 60 && r.top < innerHeight - 60; });
+  (da.find((i) => !i.value) || da[0])?.focus({ preventScroll: true });
+});
 const grow = (i) => { if (i.tagName === 'INPUT') i.size = Math.max(9, Math.min(44, i.value.length + 1)); else { i.style.height = 'auto'; i.style.height = `${i.scrollHeight + 2}px`; } };
 document.addEventListener('input', (e) => { if (e.target.matches?.('.cin')) grow(e.target); });
 
@@ -70,7 +79,7 @@ function frage(x, id, { once = false, done = () => {} } = {}) {
   const why = () => (x.w ? ` ${fmt(x.w)}` : '');
   const sol = () => (x.k === 'num' ? `Richtig ist <strong>${esc(String(x.n).replace('.', ','))}</strong>.` : x.k === 'mc' ? `Richtig ist: ${fmt(x.a[0])}.` : x.k === 'ord' ? `Richtig ist:<pre class="mini">${esc(x.l.join('\n'))}</pre>` : `Eine richtige Lösung:<pre class="mini">${esc(x.k === 'gap' ? loesung(x.t) : x.r)}</pre>`);
   const count = (ok) => { if (!counted) { counted = true; merke(id, ok); } };
-  const finish = (ok, t) => { if (ended) return; ended = true; count(ok); rowEl.replaceChildren(); $$('input,button,textarea', body).forEach((b) => { b.disabled = true; }); say(ok, t); done(ok); };
+  const finish = (ok, t) => { if (ended) return; ended = true; count(ok); rowEl.replaceChildren(); $$('input,button,textarea', body).forEach((b) => { b.disabled = true; }); say(ok, t); if (!once) { const b = el('<button type="button" class="ghost">Noch einmal</button>'); b.onclick = () => n.replaceWith(frage(x, id, { once, done })); rowEl.append(b); } done(ok); };
   const attempt = (ok, msg) => {
     if (ended) return; tries++;
     if (ok) return finish(true, `<strong>Richtig.</strong>${why()}`);
@@ -85,13 +94,13 @@ function frage(x, id, { once = false, done = () => {} } = {}) {
     const go = () => { const v = zahl(i.value); if (Number.isNaN(v)) return say(false, 'Bitte eine Zahl eingeben, zum Beispiel 12,5 oder 3/4.'); attempt(Math.abs(v - x.n) <= Math.max((x.tol || 0) * 1.01, 1e-6), ''); }; i.onkeydown = (e) => e.key === 'Enter' && go(); btn(go);
   } else if (x.k === 'code') {
     if (x.s) body.append(el(`<details class="ctx"><summary>Das ist schon definiert</summary><pre>${esc(visible(x.s))}</pre></details>`));
-    const i = el(`<textarea class="cin line" rows="1" enterkeyhint="done" placeholder="Deine Zeile" aria-label="Deine MATLAB-Zeile" ${ATT}></textarea>`); body.append(i);
+    const i = el(`<textarea class="cin line" rows="1" enterkeyhint="done" placeholder="Hier tippen" aria-label="Deine MATLAB-Zeile" ${ATT}></textarea>`); body.append(i);
     const go = () => { if (!i.value.trim()) return say(false, 'Hier steht noch nichts.'); const r = check(x.r, i.value, { setup: x.s || '', alt: x.alt || [] }); attempt(r.ok, r.msg); }; i.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } }; btn(go);
   } else if (x.k === 'gap') {
     if (x.s && !/^\s*%!/.test(x.s)) body.append(el(`<details class="ctx"><summary>Das ist schon definiert</summary><pre>${esc(visible(x.s))}</pre></details>`));
     const { html, gaps } = luecken(x.t); gaps.forEach((g) => { g.setup = `${x.s || ''}\n${g.setup}`; }); const c = el(`<pre class="code fill">${html}</pre>`); body.append(c);
     const go = () => { const ins = $$('.gap', c); if (ins.every((i) => !i.value.trim())) return say(false, 'Fülle zuerst die gelben Lücken.'); let first = null; ins.forEach((i, k) => { const r = pruefLuecke(gaps[k], i.value); i.classList.toggle('good', r.ok); i.classList.toggle('bad', !r.ok); if (!r.ok && !first) first = [k, r, i]; }); if (!first) return attempt(true); attempt(false, `Lücke ${first[0] + 1}: ${first[1].msg}`); if (!ended) first[2].focus(); };
-    $$('.gap', c).forEach((i, k, a) => { i.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); a[k + 1] ? a[k + 1].focus() : go(); } }; }); btn(go);
+    if (x.typ) helfer(c, gaps, x.typ); $$('.gap', c).forEach((i, k, a) => { i.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); a[k + 1] ? a[k + 1].focus() : go(); } }; }); btn(go);
   } else {
     const A = el('<ol class="ziel" aria-label="Deine Reihenfolge"></ol>'), B = el('<div class="pool"></div>'); body.append(A, B);
     let start = mix(x.l); if (start.join() === x.l.join()) start = [...start.slice(1), start[0]];
@@ -101,15 +110,49 @@ function frage(x, id, { once = false, done = () => {} } = {}) {
   return n;
 }
 
+/* ---------- Ausprobieren, Schritt für Schritt, Lückenhilfe ---------- */
+/** Führt Code im App-Rechner aus und liefert die Ausgabe als HTML */
+function rechne(code) {
+  const env = new Env({}); let err = ''; try { env.run(parse(code)); } catch (e) { err = e instanceof MatlabError ? e.message : 'Das kann die Übungskonsole nicht. Probiere es im echten MATLAB.'; }
+  const s = env.out.reduce((a, x) => (x.clear ? '' : x.raw !== undefined ? a + x.raw : a + (x.name ? (x.scalar ? `${x.name} = ${x.text.trim()}\n` : `${x.name} =\n${x.text}\n`) : `${x.text}\n`)), '');
+  return `${s ? `<pre>${esc(s)}</pre>` : ''}${err ? `<p class="err">${esc(err)}</p>` : ''}${!s && !err ? '<p>Lief ohne Ausgabe. Lass das Semikolon weg, um ein Ergebnis zu sehen.</p>' : ''}`;
+}
+/** Beispiel, das man direkt in der Lektion ändern und ausführen kann */
+function labor(code, aus) {
+  const n = el(`<div class="tafel"><p class="lab">Zum Ausprobieren: Tippe in den Code und ändere etwas</p><textarea class="cin edit" rows="${code.split('\n').length}" aria-label="Beispielcode, änderbar" ${ATT}></textarea><div class="tools"><button type="button" class="los">Ausführen</button><button type="button" class="neu">Original</button><button type="button" class="cp">Kopieren</button></div><div class="aus" aria-live="polite">${aus ? `<span>MATLAB antwortet</span><pre>${esc(aus)}</pre>` : ''}</div></div>`), t = $('textarea', n), o = $('.aus', n), alt = o.innerHTML; t.value = code;
+  $('.los', n).onclick = () => { o.innerHTML = `<span>Dein Ergebnis</span>${rechne(t.value)}`; }; $('.neu', n).onclick = () => { t.value = code; o.innerHTML = alt; grow(t); }; $('.cp', n).onclick = () => copy(t.value);
+  t.onkeydown = (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('.los', n).click(); }; return n;
+}
+/** Lösungsweg: ein Schritt nach dem anderen */
+function weg(b) {
+  const n = el(`<section class="weg"><p class="art">Schritt für Schritt</p><h3>${fmt(b.t)}</h3><ol></ol><div class="row"><button type="button" class="main">Nächster Schritt</button><button type="button" class="ghost">Alles zeigen</button></div></section>`), l = $('ol', n), [w, a] = $$('button', n); let i = 0;
+  const zeig = () => { const [t, c, y] = b.s[i++]; l.append(el(`<li><p>${fmt(t)}</p>${c ? `<pre class="mini">${kommentar(c)}</pre>` : ''}${y ? `<p class="why">${fmt(y)}</p>` : ''}</li>`)); if (i >= b.s.length) $('.row', n).remove(); };
+  w.onclick = zeig; a.onclick = () => { while (i < b.s.length) zeig(); }; zeig(); return n;
+}
+/** Erklärt immer die Lücke, in der man gerade steht, direkt unter ihrer Zeile */
+function helfer(c, gaps, typ) {
+  const n = el('<section class="hilfe" aria-live="polite"><p>Tippe in eine Lücke. Hier steht dann, was dort hineingehört.</p></section>');
+  $$('.gap', c).forEach((i, k) => i.addEventListener('focus', () => {
+    const y = i.getBoundingClientRect().top; c.normalize(); let z = i; while (z.nextSibling && !(z.nextSibling.nodeType === 3 && z.nextSibling.data.includes('\n'))) z = z.nextSibling;
+    n.remove(); const t = z.nextSibling; t ? t.splitText(t.data.indexOf('\n') + 1).before(n) : c.append(n);
+    requestAnimationFrame(() => window.scrollBy({ top: i.getBoundingClientRect().top - y, behavior: 'instant' })); // Feld bleibt an seinem Platz
+    const g = gaps[k], h = hilfe(typ, g); if (!h) { n.innerHTML = '<p>Zu dieser Lücke gibt es keine Extra-Erklärung.</p>'; return; }
+    n.innerHTML = `<p class="art">Lücke ${k + 1}${g.lhs ? `: <code>${esc(g.lhs)}</code>` : ''}</p><p><strong>Was ist gefragt?</strong> ${fmt(h[0])}</p><p><strong>So geht’s:</strong> ${fmt(h[1])}</p>`;
+    const b = el('<button type="button" class="ghost">Lösung dieser Lücke</button>'); b.onmousedown = (e) => e.preventDefault(); b.onclick = () => b.replaceWith(el(`<pre class="mini">${esc(g.ref)}</pre>`)); n.append(b);
+  })); c.prepend(n);
+}
+
 /* ---------- Bausteine der Lektion ---------- */
 function block(b, id) {
   if (typeof b === 'string') return el(`<p>${fmt(b)}</p>`);
   switch (b.k) {
     case 'm': return el(`<div class="math">${texBlock(b.m)}</div>`);
     case 'c': {
-      const o = b.out === false ? null : OUT[hash(b.c)], n = el(`<div class="tafel"><pre class="code">${kommentar(b.c)}</pre>${o ? `<div class="aus"><span>MATLAB antwortet</span><pre>${esc(o)}</pre></div>` : ''}<div class="tools"><button type="button" class="cp">Kopieren</button></div></div>`);
-      $('.cp', n).onclick = () => copy(b.c); if (b.run) { const r = el('<button type="button">Ausprobieren</button>'); r.onclick = () => { S.code = b.c; save(); location.hash = '#/konsole'; }; $('.tools', n).prepend(r); } return n;
+      const o = b.out === false ? null : OUT[hash(b.c)]; if (b.run) return labor(b.c, o); const n = el(`<div class="tafel"><p class="lab">Beispiel zum Lesen</p><pre class="code">${kommentar(b.c)}</pre>${o ? `<div class="aus"><span>MATLAB antwortet</span><pre>${esc(o)}</pre></div>` : ''}<div class="tools"><button type="button" class="cp">Kopieren</button></div></div>`);
+      $('.cp', n).onclick = () => copy(b.c); return n;
     }
+    case 'erk': return el(`<section class="erk"><h3>Befehl erklärt: <code>${esc(b.name)}</code></h3><pre class="mini">${esc(b.c)}</pre><dl>${b.p.map(([t, w]) => `<dt><code>${esc(t)}</code></dt><dd>${fmt(w)}</dd>`).join('')}</dl></section>`);
+    case 'weg': return weg(b);
     case 'tip': case 'warn': case 'exam': return el(`<aside class="box ${b.k}"><b>${{ tip: 'Merke', warn: 'Achtung', exam: 'Klausur' }[b.k]}</b><p>${fmt(b.t)}</p></aside>`);
     case 'list': return el(`<ul>${b.l.map((l) => `<li>${fmt(l)}</li>`).join('')}</ul>`);
     case 'fig': return el(figur(b));
@@ -127,22 +170,22 @@ const standalone = () => navigator.standalone === true || matchMedia('(display-m
 
 function lernen() {
   const all = KAPITEL.reduce((s, k) => s + k.lessons.length, 0), done = KAPITEL.reduce((s, k) => s + lessonsDone(k), 0);
-  let next = null; for (const k of KAPITEL) { const i = k.lessons.findIndex((_, j) => !S.done[`${k.id}.${j}`]); if (i >= 0) { next = [`#/l/${k.id}/${i}`, k.lessons[i].t, `Kapitel ${KAPITEL.indexOf(k) + 1}: ${k.t}`]; break; } if (!passed(k)) { next = [`#/t/${k.id}`, 'Kapiteltest', `Kapitel ${KAPITEL.indexOf(k) + 1}: ${k.t}`]; break; } }
+  let next = null; for (const k of KAPITEL) { const i = k.lessons.findIndex((l) => !S.done[l.id]); if (i >= 0) { next = [`#/l/${k.id}/${i}`, k.lessons[i].t, `Kapitel ${KAPITEL.indexOf(k) + 1}: ${k.t}`]; break; } if (!passed(k)) { next = [`#/t/${k.id}`, 'Kapiteltest', `Kapitel ${KAPITEL.indexOf(k) + 1}: ${k.t}`]; break; } }
   const kap = (k) => { const n = KAPITEL.indexOf(k), d = lessonsDone(k), p = passed(k); return link(`#/k/${k.id}`, `${n + 1}. ${esc(k.t)}`, `${esc(k.sub)}${k.exam ? `<span class="tag">Klausuraufgabe ${k.exam}</span>` : ''}${p ? '<span class="tag ok">Test bestanden</span>' : ''}`, ring(Math.round((100 * (d + (p ? 1 : 0))) / (k.lessons.length + 1)))); };
   page('Lernen', null,
     el(`<section class="hero"><p>${done ? `${done} von ${all} Lektionen geschafft` : 'Von null bis zur Klausur'}</p><h2>${next ? esc(next[1]) : 'Alle Kapitel geschafft'}</h2><p>${next ? esc(next[2]) : 'Jetzt lohnen sich Probeklausuren mit Zufallszahlen.'}</p><a class="main" href="${next ? next[0] : '#/klausur'}">${next ? (done ? 'Weiterlernen' : 'Loslegen') : 'Zur Probeklausur'}</a></section>`),
     !standalone() && /iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document ? el('<aside class="box tip"><b>Als App installieren</b><p>In Safari auf <strong>Teilen</strong> tippen, dann <strong>Zum Home-Bildschirm</strong>. Mach das am besten zuerst: Die App auf dem Home-Bildschirm merkt sich ihren eigenen Fortschritt.</p></aside>') : null,
-    el('<h2 class="sec">MATLAB von Anfang an</h2>'), KAPITEL.slice(0, 4).map((k) => el(kap(k))), el('<h2 class="sec">Mathe für die Klausur</h2>'), KAPITEL.slice(4).map((k) => el(kap(k))), el(link('#/info', 'Über die App', 'Fortschritt, Darstellung, Datenschutz')));
+    el('<h2 class="sec">MATLAB von Anfang an</h2>'), KAPITEL.slice(0, 4).map((k) => el(kap(k))), el('<h2 class="sec">Mathe von Anfang an</h2>'), KAPITEL.slice(4).map((k) => el(kap(k))), el(link('#/info', 'Über die App', 'Fortschritt, Darstellung, Datenschutz')));
 }
 function kapitel(id) {
   const k = KAPITEL.find((x) => x.id === id); if (!k) return lernen(); const t = S.test[id];
-  page(k.t, '#/lernen', el(`<p class="lead">${esc(k.sub)}</p>`), k.lessons.map((l, i) => el(link(`#/l/${id}/${i}`, esc(l.t), '', S.done[`${id}.${i}`] ? `<span class="chk">${ic('ok')}</span>` : `<span class="num">${i + 1}</span>`))),
+  page(k.t, '#/lernen', el(`<p class="lead">${esc(k.sub)}</p>`), k.lessons.map((l, i) => el(link(`#/l/${id}/${i}`, esc(l.t), '', S.done[l.id] ? `<span class="chk">${ic('ok')}</span>` : `<span class="num">${i + 1}</span>`))),
     el(link(`#/t/${id}`, 'Kapiteltest', t ? `Bestes Ergebnis: ${t.best} %${t.best >= 80 ? ', bestanden' : ''}` : `${k.test.length} Fragen, ab 80 % bestanden`, '', 'test')), k.exam ? el(link(`#/a/${k.exam}`, `Klausuraufgabe ${k.exam} üben`, 'Jedes Mal mit neuen Zahlen')) : null);
 }
 function lektion(id, i) {
   const k = KAPITEL.find((x) => x.id === id), l = k?.lessons[i]; if (!l) return lernen(); const last = i === k.lessons.length - 1;
-  const art = el('<article class="lesson"></article>'); art.append(el(`<p class="lead">Kapitel ${KAPITEL.indexOf(k) + 1}, Lektion ${i + 1} von ${k.lessons.length}</p>`), ...l.b.map((b, j) => block(b, `${id}.${i}.${j}`)));
-  const b = el(`<button type="button" class="main wide">${last ? 'Fertig, zum Kapiteltest' : 'Fertig, nächste Lektion'}</button>`); b.onclick = () => { S.done[`${id}.${i}`] = 1; save(); location.hash = last ? `#/t/${id}` : `#/l/${id}/${i + 1}`; };
+  const art = el('<article class="lesson"></article>'); art.append(el(`<p class="lead">Kapitel ${KAPITEL.indexOf(k) + 1}, Lektion ${i + 1} von ${k.lessons.length}</p>`), ...l.b.map((b) => block(b, b.id)));
+  const b = el(`<button type="button" class="main wide">${last ? 'Fertig, zum Kapiteltest' : 'Fertig, nächste Lektion'}</button>`); b.onclick = () => { S.done[l.id] = 1; save(); location.hash = last ? `#/t/${id}` : `#/l/${id}/${i + 1}`; };
   page(l.t, `#/k/${id}`, art, b);
 }
 /** Fragen nacheinander, eine pro Bildschirm */
@@ -154,7 +197,7 @@ function serie(items, title, back, end) {
 }
 function test(id) {
   const k = KAPITEL.find((x) => x.id === id); if (!k) return lernen(); const go = el('<button type="button" class="main wide">Test starten</button>');
-  go.onclick = () => serie(mix(k.test.map((x, j) => [`${id}.t.${j}`, x])), 'Kapiteltest', `#/k/${id}`, (r, n, bad) => {
+  go.onclick = () => serie(mix(k.test.map((x) => [x.id, x])), 'Kapiteltest', `#/k/${id}`, (r, n, bad) => {
     const p = pct(r, n), t = S.test[id] || { best: 0, n: 0 }, ok = p >= 80; S.test[id] = { best: Math.max(t.best, p), last: p, n: t.n + 1 }; save(); const nx = KAPITEL[KAPITEL.indexOf(k) + 1];
     const again = el(`<button type="button" class="${ok ? 'ghost' : 'main'} wide">Test wiederholen</button>`); again.onclick = () => test(id);
     page('Ergebnis', `#/k/${id}`, el(`<section class="hero ${ok ? '' : 'off'}"><p>${esc(k.t)}</p><h2>${r} von ${n} richtig (${p} %)</h2><p>${ok ? 'Bestanden. Du kannst mit dem nächsten Kapitel weitermachen.' : 'Ab 80 % ist der Test bestanden. Schau dir die Punkte unten noch einmal an.'}</p>${ok ? `<a class="main" href="${nx ? `#/k/${nx.id}` : '#/klausur'}">${nx ? `Weiter: ${esc(nx.t)}` : 'Zur Probeklausur'}</a>` : ''}</section>`), bad.length ? el(`<section class="card"><h3>Das solltest du noch üben</h3><ul>${bad.map((x) => `<li>${fmt(x.q)}</li>`).join('')}</ul><p>Diese Fragen liegen jetzt unter „Üben“, „Wiederholen“.</p></section>`) : null, again);
@@ -163,18 +206,22 @@ function test(id) {
 }
 function ueben() {
   const w = Object.keys(S.wrong).length;
-  page('Üben', null, el(link('#/wh', 'Wiederholen', w ? `${w} ${w === 1 ? 'Frage wartet' : 'Fragen warten'} auf dich` : 'Hier landen Fragen, die du falsch hattest', '', w ? 'test' : '')), el(link('#/konsole', 'Übungskonsole', 'Befehle direkt hier ausprobieren')), el('<h2 class="sec">Klausuraufgaben mit Zufallszahlen</h2>'),
+  page('Üben', null, el(link('#/wh', 'Wiederholen', w ? `${w} ${w === 1 ? 'Frage wartet' : 'Fragen warten'} auf dich` : 'Hier landen Fragen, die du falsch hattest', '', w ? 'test' : '')), el(link('#/drill', 'Befehle auswendig lernen', '10 zufällige Zeilen zum Selberschreiben')), el(link('#/konsole', 'Übungskonsole', 'Befehle direkt hier ausprobieren')), el('<h2 class="sec">Klausuraufgaben mit Zufallszahlen</h2>'),
     ['Summe von Zahlen', 'Eigenschaften von Funktionen', 'Komplexe Zahlen', 'Vektorprodukte', 'Leontief-Modell', 'Volkswirtschaft mit 2 Sektoren'].map((t, i) => el(link(`#/a/${i + 1}`, `${i + 1}. ${t}`, '15 Punkte, ohne Zeitlimit'))));
 }
 function wiederholen() {
   const ids = Object.keys(S.wrong); if (!ids.length) return page('Wiederholen', '#/ueben', el('<section class="card"><h3>Nichts offen</h3><p>Wenn du in einer Lektion oder einem Test eine Frage falsch hast, erscheint sie hier. Nach zwei richtigen Antworten verschwindet sie wieder.</p></section>'), el('<a class="main wide" href="#/lernen">Zu den Kapiteln</a>'));
   serie(mix(ids).slice(0, 10).map((id) => [id, MAP.get(id)]), 'Wiederholen', '#/ueben', (r, n) => page('Wiederholen', '#/ueben', el(`<section class="hero"><p>Runde beendet</p><h2>${r} von ${n} richtig</h2><p>${Object.keys(S.wrong).length ? `Noch ${Object.keys(S.wrong).length} offen. Jede Frage verschwindet nach zwei richtigen Antworten.` : 'Alles wiederholt.'}</p></section>`), el('<a class="main wide" href="#/ueben">Fertig</a>')));
 }
+function drill() {
+  const alle = KAPITEL.flatMap((k) => [...k.lessons.flatMap((l) => l.b), ...k.test]).filter((x) => x.k === 'code');
+  serie(mix(alle).slice(0, 10).map((x) => [x.id, x]), 'Befehle auswendig lernen', '#/ueben', (r, n) => { const b = el('<button type="button" class="main wide">Nächste 10</button>'); b.onclick = drill; page('Befehle auswendig lernen', '#/ueben', el(`<section class="hero"><p>Runde beendet</p><h2>${r} von ${n} richtig</h2><p>Falsche Zeilen findest du unter „Wiederholen“.</p></section>`), b); });
+}
 const BSP = [['Summe', "N = 5;\nn = (1:N)';\nan = n.^2\nSn = cumsum(an)"], ['Schleife', 's = 0;\nfor k = 1:4\n    s = s + k\nend'], ['Vektoren', 'a = [2; -1; 0];\nb = [1; 0; 3];\ndot(a,b)\ncross(a,b)\nnorm(a)'], ['Gleichungssystem', 'A = [1 2; 3 -1];\nb = [5; 1];\nx = A\\b'], ['Komplex', 'z = 3-4i;\nabs(z)\nangle(z)*180/pi']];
 function konsole() {
   const n = el(`<section><p class="lead">Ein kleiner Nachbau für Zahlen, Listen, Matrizen, if und for. Buchstaben-Rechnen mit «syms» und Diagramme gibt es nur im echten MATLAB.</p><div class="chips">${BSP.map((b, i) => `<button type="button" data-b="${i}">${b[0]}</button>`).join('')}</div><textarea class="cin big" rows="6" aria-label="Code" placeholder="2 + 3*4" ${ATT}></textarea><div class="row"><button type="button" class="main">Ausführen</button><button type="button" class="ghost cp">Kopieren</button><button type="button" class="ghost lz">Leeren</button></div><div class="aus konsole" aria-live="polite"></div></section>`);
   $('.lead', n).innerHTML = fmt($('.lead', n).textContent); const t = $('textarea', n), o = $('.konsole', n); t.value = S.code; t.oninput = () => { S.code = t.value; save(); };
-  const run = () => { const env = new Env({}); let err = ''; try { env.run(parse(t.value)); } catch (e) { err = e instanceof MatlabError ? e.message : 'Das kann die Übungskonsole nicht. Probiere es im echten MATLAB.'; } const s = env.out.reduce((a, x) => (x.clear ? '' : a + (x.name ? (x.scalar ? `${x.name} = ${x.text.trim()}\n` : `${x.name} =\n${x.text}\n`) : `${x.text}\n`)), ''); o.innerHTML = `${s ? `<pre>${esc(s)}</pre>` : ''}${err ? `<p class="err">${esc(err)}</p>` : ''}${!s && !err ? '<p>Lief ohne Ausgabe. Lass das Semikolon weg, um ein Ergebnis zu sehen.</p>' : ''}`; };
+  const run = () => { o.innerHTML = rechne(t.value); };
   $('.main', n).onclick = run; $('.cp', n).onclick = () => copy(t.value); $('.lz', n).onclick = () => { t.value = ''; S.code = ''; save(); o.textContent = ''; t.focus(); grow(t); }; $('.chips', n).onclick = (e) => { const b = e.target.dataset.b; if (b) { t.value = BSP[b][1]; S.code = t.value; save(); grow(t); run(); } };
   t.onkeydown = (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) run(); };
   page('Übungskonsole', '#/ueben', n); grow(t);
@@ -183,27 +230,31 @@ function konsole() {
 /* ---------- Klausur ---------- */
 const stellung = (a) => a.q.map((x) => block(x));
 /** Eine Aufgabe zum Ausfüllen. ans = { i: Text } */
-function aufgabe(a, ans, onInput, res) {
+function aufgabe(a, ans, onInput, res, lernen) {
   const { html, gaps } = luecken(a.tpl, (i) => ans[i]), c = el(`<pre class="code fill">${html}</pre>`), ins = $$('.gap', c);
   ins.forEach((i, k) => { i.oninput = () => onInput(k, i.value); i.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ins[k + 1]?.focus(); } }; });
   const n = el('<section class="exam"></section>'), cp = el('<div class="tools"><button type="button">Vorlage für MATLAB kopieren</button></div>'); $('button', cp).onclick = () => copy(res ? loesung(a.tpl) : vorlage(a.tpl)); if (res) $('button', cp).textContent = 'Musterlösung kopieren';
   const t = el('<div class="tafel"></div>'); t.append(c, cp); n.append(...stellung(a), t);
+  if (!res) { const pr = el('<div class="row"><button type="button" class="ghost">Schreibweise prüfen</button></div>'), f = el('<div class="fb" aria-live="polite"></div>'); $('button', pr).onclick = () => { const b = syntax(gaps, ans); f.className = `fb ${b.length ? 'bad' : 'good'}`; f.innerHTML = `${ic(b.length ? 'no' : 'ok')}<div>${b.length ? b.slice(0, 4).map(([i, m]) => `<p>Lücke ${i + 1}: ${esc(m)}</p>`).join('') : 'Alles ist richtig geschrieben. Ob auch das Ergebnis stimmt, siehst du beim Auswerten.'}</div>`; }; if (lernen) helfer(c, gaps, a.typ); n.append(pr, f); }
+  else { const b = syntax(gaps, ans); if (b.length) n.append(el(`<aside class="box warn"><b>Achtung</b><p>${b.length === 1 ? 'Eine Lücke ist' : `${b.length} Lücken sind`} leer oder falsch geschrieben (Nummer ${b.map(([i]) => i + 1).join(', ')}). In der echten Klausur läuft das Skript dann nicht und die ganze Aufgabe kann 0 Punkte geben.</p></aside>`)); }
   if (res) { ins.forEach((i, k) => { i.disabled = true; i.classList.add(res[k].ok ? 'good' : 'bad'); }); const f = gaps.filter((g, k) => !res[k].ok); n.append(f.length ? el(`<section class="card"><h3>Hier gingen Punkte verloren</h3><ol class="fehler">${f.map((g) => `<li value="${g.i + 1}"><p>Lücke ${g.i + 1} (${g.pts} P.): ${esc(res[g.i].msg)}</p><pre class="mini">${esc(g.lhs ? `${g.lhs} = ${g.ref}` : g.ref)}</pre></li>`).join('')}</ol></section>`) : el('<aside class="box tip"><b>Volle Punktzahl</b><p>Alle Lücken sind richtig.</p></aside>')); }
   return n;
 }
+/** Lücken, die leer sind oder die MATLAB nicht lesen kann */
+const syntax = (gaps, ans) => gaps.flatMap((g, i) => { const v = (ans[i] || '').trim(); if (!v) return [[i, 'Hier steht noch nichts.']]; try { parse(g.lhs && !/^[A-Za-z]\w*(\([^=]*\))?\s*=(?!=)/.test(v) ? `${g.lhs} = ${v}` : v); return []; } catch (e) { return [[i, e.message]]; } });
 const werte = (a, ans) => { const { gaps } = teile(a.tpl), res = gaps.map((g, i) => pruefLuecke(g, ans[i] || '')); return { res, pts: gaps.reduce((s, g, i) => s + (res[i].ok ? g.pts : 0), 0), max: gaps.reduce((s, g) => s + g.pts, 0) }; };
 function einzel(typ) {
   if (!(typ >= 1 && typ <= 6)) return ueben(); const a = zufall(typ, rng(Math.floor(Math.random() * 2 ** 31))), ans = {};
   const nb = () => { const b = el('<button type="button" class="ghost wide">Neue Zahlen</button>'); b.onclick = () => { einzel(typ); window.scrollTo(0, 0); }; return b; };
   const go = el('<button type="button" class="main wide">Auswerten</button>'); go.onclick = () => { const w = werte(a, ans); page(a.t, '#/ueben', el(`<section class="hero ${w.pts / w.max >= 0.8 ? '' : 'off'}"><p>Aufgabe ${typ}</p><h2>${w.pts} von ${w.max} Punkten</h2></section>`), aufgabe(a, ans, () => {}, w.res), nb()); window.scrollTo(0, 0); };
-  page(a.t, '#/ueben', aufgabe(a, ans, (i, v) => { ans[i] = v; }), go, nb());
+  page(a.t, '#/ueben', aufgabe(a, ans, (i, v) => { ans[i] = v; }, null, true), go, nb());
 }
 function klausurStart() {
   const wahl = el(`<section class="card"><h3>Bearbeitungszeit</h3><div class="seg">${[60, 90, 120, 0].map((m) => `<button type="button" data-m="${m}" aria-pressed="${S.mins === m}">${m ? `${m} min` : 'Ohne'}</button>`).join('')}</div><p>90 Minuten sind unser Vorschlag. Wie lange deine echte Klausur dauert, steht in der Ankündigung deiner Hochschule.</p></section>`);
   wahl.onclick = (e) => { const m = e.target.dataset.m; if (m === undefined) return; S.mins = +m; save(); $$('button', wahl).forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.m === S.mins))); };
   const start = (seed, v2, name) => { if (S.ex && !S.ex.fertig && !confirm('Du hast noch eine angefangene Klausur. Neu beginnen und die alte verwerfen?')) return; S.ex = { seed, v2, name, mins: S.mins, t0: Date.now(), a: {}, cur: 0, fertig: 0 }; save(); location.hash = '#/pruefung'; };
   const opt = (t, s, fn) => { const b = el(`<button type="button" class="card link"><div><h3>${t}</h3><p>${s}</p></div>${ic('go')}</button>`); b.onclick = fn; return b; };
-  page('Klausur', null, S.ex && !S.ex.fertig ? el(link('#/pruefung', 'Weiter schreiben', `${esc(S.ex.name)}, angefangen`, '', 'test')) : null, el('<p class="lead">Sechs Aufgaben mit je 15 Punkten, aufgebaut wie die echte Klausur: Vorlage mit Kommentaren, du füllst die Lücken.</p>'), wahl,
+  page('Klausur', null, el(link('#/regeln', 'Ablauf der Prüfung', 'Lies das einmal, bevor du übst')), S.ex && !S.ex.fertig ? el(link('#/pruefung', 'Weiter schreiben', `${esc(S.ex.name)}, angefangen`, '', 'test')) : null, el('<p class="lead">Sechs Aufgaben mit je 15 Punkten, aufgebaut wie die echte Klausur: Vorlage mit Kommentaren, du füllst die Lücken.</p>'), wahl,
     FEST.map((f) => opt(`Probeklausur ${f.id}`, `Aufgabe 2: ${['Bruch mit Polstellen', 'Kurvendiskussion', 'Tangens und Umkehrfunktion'][f.v2]}`, () => start(f.seed, f.v2, `Probeklausur ${f.id}`))), opt('Zufallsklausur', 'Jedes Mal neue Zahlen', () => start(Math.floor(Math.random() * 2 ** 31), null, 'Zufallsklausur')),
     S.exams.length ? el(`<section class="card"><h3>Deine Ergebnisse</h3><table>${S.exams.slice(-8).reverse().map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(new Date(x.d).toLocaleDateString('de-DE'))}</td><td>${x.pts} / ${x.max}</td></tr>`).join('')}</table></section>`) : null);
 }
@@ -222,15 +273,18 @@ function pruefung() {
 }
 
 /* ---------- Nachschlagen ---------- */
-const nach = () => page('Nachschlagen', null, el(link('#/befehle', 'Befehle', 'Alles, was du in MATLAB brauchst, mit Suche')), el(link('#/namen', 'Abkürzungen', 'Was heißt zpr0, aAglb1 oder iVa?')), el(link('#/muster', 'Muster der 6 Aufgaben', 'Je eine komplette Lösung zum Einprägen')), el(link('#/fehler', 'Fehlermeldungen', 'Was MATLAB dir sagen will')), el(link('#/check', 'Klausur-Checkliste', 'Vorgehen am Prüfungstag')));
+const nach = () => page('Nachschlagen', null, el(link('#/regeln', 'Ablauf der Prüfung', 'Regeln, Technik und was vorher erledigt sein muss')), el(link('#/blaetter', 'Übungsblätter', 'Welches Blatt gehört zu welcher Lektion?')), el(link('#/befehle', 'Befehle', 'Alles, was du in MATLAB brauchst, mit Suche')), el(link('#/namen', 'Abkürzungen', 'Was heißt zpr0, aAglb1 oder iVa?')), el(link('#/muster', 'Muster der 6 Aufgaben', 'Je eine komplette Lösung zum Einprägen')), el(link('#/fehler', 'Fehlermeldungen', 'Was MATLAB dir sagen will')), el(link('#/check', 'Klausur-Checkliste', 'Vorgehen am Prüfungstag')));
+const ORT = {}; KAPITEL.forEach((k) => k.lessons.forEach((l, i) => l.b.forEach((b) => { if (b.k === 'erk') ORT[b.name] ??= `#/l/${k.id}/${i}`; })));
 function befehle() {
   const n = el(`<section><input class="nin such" type="search" placeholder="Suchen, zum Beispiel Ableitung" aria-label="Befehl suchen" ${ATT}><div class="liste"></div></section>`), li = $('.liste', n);
-  const zeig = (q) => { const f = q.trim().toLowerCase(), g = BEFEHLE.map(([t, l]) => [t, l.filter((x) => !f || `${t} ${x.join(' ')}`.toLowerCase().includes(f))]).filter(([, l]) => l.length); li.innerHTML = g.length ? g.map(([t, l]) => `<h2 class="sec">${t}</h2>${l.map(([a, b, c]) => `<div class="card bef"><h3><code>${esc(a)}</code></h3><p>${esc(b)}</p><pre class="mini">${esc(c)}</pre></div>`).join('')}`).join('') : '<p class="lead">Nichts gefunden. Probiere ein anderes Wort, zum Beispiel „Wurzel“.</p>'; };
+  const zeig = (q) => { const f = q.trim().toLowerCase(), g = BEFEHLE.map(([t, l]) => [t, l.filter((x) => !f || `${t} ${x.join(' ')}`.toLowerCase().includes(f))]).filter(([, l]) => l.length); li.innerHTML = g.length ? g.map(([t, l]) => `<h2 class="sec">${t}</h2>${l.map(([a, b, c]) => `<div class="card bef"><h3><code>${esc(a)}</code></h3><p>${esc(b)}</p><pre class="mini">${esc(c)}</pre>${ORT[a] ? `<a href="${ORT[a]}">Stück für Stück erklärt</a>` : ''}</div>`).join('')}`).join('') : '<p class="lead">Nichts gefunden. Probiere ein anderes Wort, zum Beispiel „Wurzel“.</p>'; };
   $('input', n).oninput = (e) => zeig(e.target.value); zeig(''); page('Befehle', '#/nach', n);
 }
 const namen = () => page('Abkürzungen', '#/nach', el('<p class="lead">Diese Namen stehen fest in den Klausurvorlagen. Schreibe sie genau so.</p>'), NAMEN.map(([t, l]) => el(`<section class="card"><h3>${t}</h3><dl>${l.map(([a, b]) => `<dt><code>${esc(a)}</code></dt><dd>${esc(b)}</dd>`).join('')}</dl></section>`)));
 function muster() { const K = klausur(FEST[0].seed, 0), K2 = klausur(FEST[1].seed, 1), l = [...K.slice(0, 2), K2[1], ...K.slice(2)]; page('Muster der 6 Aufgaben', '#/nach', el('<p class="lead">In der Klausur ändern sich fast nur die Zahlen. Deck den Code ab und sag dir jede Zeile vor.</p>'), l.map((a, i) => { const d = el(`<details class="card"><summary>Aufgabe ${a.typ}: ${esc(a.t)}${a.typ === 2 ? (i === 1 ? ' (Bruch)' : ' (Kurve)') : ''}</summary></details>`); d.append(...stellung(a), el(`<div class="tafel"><pre class="code">${kommentar(loesung(a.tpl))}</pre><div class="tools"><button type="button">Kopieren</button></div></div>`)); $('.tools button', d).onclick = () => copy(loesung(a.tpl)); return d; })); }
 const fehler = () => page('Fehlermeldungen', '#/nach', FEHLER.map(([a, b]) => el(`<section class="card"><h3>${esc(a)}</h3><p>${fmt(b)}</p></section>`)));
+const blaetter = () => page('Übungsblätter', '#/nach', el('<p class="lead">Lies zuerst die Lektion, rechne dann das Blatt in MATLAB nach.</p>'), BLAETTER.map(([nr, t, l, w]) => el(`<section class="card"><h3>${esc(nr)}: ${esc(t)}</h3><ul>${w.map((x) => `<li>${fmt(x)}</li>`).join('')}</ul><div class="chips">${l.map((id) => { const k = KAPITEL.find((q) => q.lessons.some((y) => y.id === id)), i = k.lessons.findIndex((y) => y.id === id); return `<a class="ghost" href="#/l/${k.id}/${i}">${esc(k.lessons[i].t)}</a>`; }).join('')}</div></section>`)));
+const regeln = () => page('Ablauf der Prüfung', '#/nach', PRUEFUNG.map(([t, l]) => el(`<section class="card"><h3>${esc(t)}</h3><ul>${l.map((x) => `<li>${fmt(x)}</li>`).join('')}</ul></section>`)));
 const checkl = () => page('Klausur-Checkliste', '#/nach', CHECK.map(([t, l]) => el(`<section class="card"><h3>${t}</h3><ul>${l.map((x) => `<li>${fmt(x)}</li>`).join('')}</ul></section>`)));
 function info() {
   const d = el(`<section class="card"><h3>Darstellung</h3><div class="seg">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, t]) => `<button type="button" data-t="${k}" aria-pressed="${S.theme === k}">${t}</button>`).join('')}</div></section>`); d.onclick = (e) => { const t = e.target.dataset.t; if (!t) return; S.theme = t; save(); theme(); $$('button', d).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === t))); };
@@ -239,8 +293,8 @@ function info() {
 }
 
 /* ---------- Navigation ---------- */
-const R = { lernen, k: kapitel, l: (a, b) => lektion(a, +b), t: test, ueben, wh: wiederholen, konsole, a: (t) => einzel(+t), klausur: klausurStart, pruefung, nach, befehle, namen, muster, fehler, check: checkl, info };
-const TAB = { k: 'lernen', l: 'lernen', t: 'lernen', info: 'lernen', wh: 'ueben', konsole: 'ueben', a: 'ueben', pruefung: 'klausur', befehle: 'nach', namen: 'nach', muster: 'nach', fehler: 'nach', check: 'nach' };
+const R = { lernen, k: kapitel, l: (a, b) => lektion(a, +b), t: test, ueben, wh: wiederholen, konsole, drill, blaetter, regeln, a: (t) => einzel(+t), klausur: klausurStart, pruefung, nach, befehle, namen, muster, fehler, check: checkl, info };
+const TAB = { k: 'lernen', l: 'lernen', t: 'lernen', info: 'lernen', wh: 'ueben', konsole: 'ueben', drill: 'ueben', blaetter: 'nach', regeln: 'nach', a: 'ueben', pruefung: 'klausur', befehle: 'nach', namen: 'nach', muster: 'nach', fehler: 'nach', check: 'nach' };
 function route() { leave?.(); leave = null; const [r = 'lernen', ...a] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent); const f = Object.hasOwn(R, r) ? r : 'lernen'; R[f](...a); const t = TAB[f] || f; $$('#nav a').forEach((x) => (x.dataset.t === t ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'))); window.scrollTo(0, 0); }
 $('#nav').innerHTML = [['lernen', 'Lernen'], ['ueben', 'Üben'], ['klausur', 'Klausur'], ['nach', 'Nachschlagen']].map(([k, t]) => `<a href="#/${k}" data-t="${k}">${ic(k)}<span>${t}</span></a>`).join('');
 backB.innerHTML = ic('back'); theme(); window.addEventListener('hashchange', route); route();

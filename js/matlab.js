@@ -86,7 +86,7 @@ function mpower(a, b) {
 
 /* ---------- Zerlegen in Zeichen ---------- */
 export const clean = (s) => s.replace(/[‘’‚′`´]/g, "'").replace(/[“”„]/g, '"').replace(/[−–—]/g, '-').replace(/[·×]/g, '*').replace(/\u00a0/g, ' ');
-const KW = new Set(['for', 'while', 'if', 'elseif', 'else', 'end', 'break']);
+const KW = new Set(['for', 'while', 'if', 'elseif', 'else', 'end', 'break', 'switch', 'case', 'otherwise']);
 function lex(src) {
   const s = clean(src).replace(/\.\.\.[^\n]*\n/g, ' '), t = [], stack = [];
   let i = 0, sp = false;
@@ -173,7 +173,7 @@ export function parse(src) {
   const COMMANDS = new Set(['syms', 'clear', 'clc', 'close', 'clf', 'hold', 'grid', 'figure', 'format', 'help', 'doc', 'axis', 'disp']);
   const sepEnd = () => { let quiet = false; while (t[p] && (t[p].k === 'nl' || t[p].v === ';' || t[p].v === ',')) { if (t[p].v === ';') quiet = true; const nl = t[p].k === 'nl'; p++; if (nl) break; } return quiet; };
   const skip = () => { while (t[p] && (t[p].k === 'nl' || t[p].v === ';' || t[p].v === ',')) p++; };
-  const block = () => { const b = []; skip(); while (t[p] && !(t[p].k === 'kw' && ['end', 'else', 'elseif'].includes(t[p].v))) { b.push(statement()); skip(); } if (!t[p]) fail('Zu einem for, while oder if fehlt das „end“.'); return b; };
+  const block = () => { const b = []; skip(); while (t[p] && !(t[p].k === 'kw' && ['end', 'else', 'elseif', 'case', 'otherwise'].includes(t[p].v))) { b.push(statement()); skip(); } if (!t[p]) fail('Zu einem for, while, if oder switch fehlt das „end“.'); return b; };
   const statement = () => {
     const x = t[p];
     if (x.k === 'kw') {
@@ -186,6 +186,13 @@ export function parse(src) {
         if (t[p].v === 'else') { p++; other = block(); }
         if (t[p].v !== 'end') fail('Zum „if“ fehlt das „end“.'); p++;
         return ['if', arms, other];
+      }
+      if (x.v === 'switch') {
+        const e = expr(), arms = []; let other = null; skip();
+        while (t[p] && t[p].v === 'case') { p++; arms.push([expr(), block()]); }
+        if (t[p] && t[p].v === 'otherwise') { p++; other = block(); }
+        if (!t[p] || t[p].v !== 'end') fail('Zum „switch“ fehlt das „end“.'); p++;
+        return ['switch', e, arms, other];
       }
       if (x.v === 'break') return ['break'];
       fail(`„${x.v}“ steht hier ohne passendes for oder if.`);
@@ -434,9 +441,11 @@ export class Env {
         const n = this.assign(s[1][0], isDef ? null : this.ev(s[2]), s[2]); if (!s[3] && !this.check) this.show(n);
       } else if (s[0] === 'expr') {
         if (!this.check && s[1][0] === 'call' && s[1][1][1] === 'disp' && !this.vars.disp) { const v = this.ev(s[1][2][0]); this.out.push({ text: v.str !== undefined ? v.str : format(v) }); continue; }
+        if (!this.check && s[1][0] === 'call' && s[1][1][1] === 'fprintf' && !this.vars.fprintf) { this.out.push({ raw: druck(s[1][2].map((x) => this.ev(x))) }); continue; }
         const v = this.ev(s[1]); if (this.check) continue;
         if (s[1][0] === 'id' && this.vars[s[1][1]]) { if (!s[2]) this.show(s[1][1]); } else { this.vars.ans = { val: v }; if (!s[2]) this.show('ans'); }
       } else if (s[0] === 'if') { const arm = s[1].find(([c]) => truth(this.ev(c))); if (arm) { if (this.run(arm[1]) === 'break') return 'break'; } else if (s[2] && this.run(s[2]) === 'break') return 'break'; }
+      else if (s[0] === 'switch') { const v = this.ev(s[1]), arm = s[2].find(([c]) => same(v, this.ev(c))), b = arm ? arm[1] : s[3]; if (b && this.run(b) === 'break') return 'break'; }
       else if (s[0] === 'for') { const v = need(this.ev(s[2])); for (let j = 0; j < v.c && v.r; j++) { this.assign(['id', s[1]], M(v.r, 1, Array.from({ length: v.r }, (_, i) => v.re[i * v.c + j]), Array.from({ length: v.r }, (_, i) => v.im[i * v.c + j]))); if (this.run(s[3]) === 'break') break; } }
       else if (s[0] === 'while') { let k = 0; while (truth(this.ev(s[1]))) { if (++k > 10000) fail('Die while-Schleife hört nicht auf.'); if (this.run(s[2]) === 'break') break; } }
       else if (s[0] === 'break') return 'break';
@@ -446,6 +455,16 @@ export class Env {
   show(n) { const v = this.vars[n].val; this.out.push({ name: n, text: v.str !== undefined ? `'${v.str}'` : format(v), scalar: v.str !== undefined || isScalar(v), size: isM(v) && !isScalar(v) ? `${v.r}×${v.c}` : '' }); }
 }
 const truth = (v) => need(v).re.length > 0 && v.re.every((x, i) => x !== 0 || v.im[i] !== 0);
+
+/** fprintf: Vorlage mit %i, %d, %f, %g, %s füllen und so oft wiederholen, bis alle Werte verbraucht sind */
+function druck([f, ...rest]) {
+  if (!f || f.str === undefined) fail('fprintf braucht zuerst einen Text in einfachen Anführungszeichen.');
+  const w = rest.flatMap((v) => (v.str !== undefined ? [v.str] : Array.from({ length: need(v).re.length }, (_, i) => v.re[(i % v.r) * v.c + Math.floor(i / v.r)]))), esc = f.str.replace(/\\n/g, '\n').replace(/\\t/g, '\t');
+  const teile = esc.split(/(%%|%-?\d*(?:\.\d+)?[idfges])/); let k = 0, out = '';
+  const zeig = (x, m) => { const [, links, breit, nach, art] = /^%(-?)(\d*)(?:\.(\d+))?(\w)$/.exec(m); const t = typeof x === 'string' ? x : art === 'f' ? x.toFixed(nach ?? 6) : art === 'e' || ((art === 'i' || art === 'd') && !Number.isInteger(x)) ? x.toExponential(nach ?? 6).replace(/e([+-])(\d)$/, 'e$10$2') : String(art === 'g' ? +x.toPrecision(nach || 5) : x); return links ? t.padEnd(+breit) : t.padStart(+breit); };
+  do { const vor = k; for (const m of teile) { if (m === '%%') out += '%'; else if (/^%.*\w$/.test(m)) { if (k >= w.length) { if (w.length) return out; continue; } out += zeig(w[k++], m); } else out += m; } if (k === vor) break; } while (k < w.length);
+  return out;
+}
 
 /* ---------- Ausgabe wie format short ---------- */
 function fmtNum(x, d = 4) { if (Number.isNaN(x)) return 'NaN'; if (!Number.isFinite(x)) return x > 0 ? 'Inf' : '-Inf'; if (Number.isInteger(x) && Math.abs(x) < 1e9) return String(x); const a = Math.abs(x); return a >= 1000 || a < 0.001 ? x.toExponential(4).replace(/e([+-])(\d)$/, 'e$10$2') : x.toFixed(d); }
