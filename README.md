@@ -2,10 +2,12 @@
 
 Wirtschaftsmathematik mit MATLAB von null lernen. Eine App für Handy, Tablet und Computer, die auch offline läuft.
 
-- 14 Kapitel in kurzen Lektionen, vom ersten Befehl bis zur Klausuraufgabe
+- 15 Kapitel in kurzen Lektionen, vom ersten Befehl bis zur Klausuraufgabe
+- Jeder Befehl wird Stück für Stück erklärt, jede Klausuraufgabe Zeile für Zeile vorgerechnet
+- Beispiele direkt in der Lektion ändern und ausführen, mit Hilfe zu jeder Lücke
 - Test nach jedem Kapitel, falsche Fragen kommen zum Wiederholen zurück
 - 3 Probeklausuren und beliebig viele Zufallsklausuren mit Auswertung pro Lücke
-- Befehle, Abkürzungen, Musterlösungen und Checkliste zum Nachschlagen
+- Befehle, Abkürzungen, Musterlösungen, Prüfungsablauf und Checkliste zum Nachschlagen
 
 ## Installieren
 
