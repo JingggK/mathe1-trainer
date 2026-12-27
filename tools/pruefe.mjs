@@ -10,6 +10,8 @@ const jobs = [], bad = [], textOnly = []; let nGap = 0;
 const job = (type, id, src) => { const f = `t${String(jobs.length).padStart(4, '0')}`; fs.writeFileSync(`${dir}/m/${f}.m`, src); jobs.push({ f, type, id }); };
 const refs = (id, tpl, setup) => { const { gaps } = teile(tpl); for (const g of gaps) { nGap++; const s = `${setup || ''}\n${g.setup}`, ref = g.lhs ? `${g.lhs} = ${g.ref}` : g.ref; const c = check(ref, ref, { setup: s }); if (!c.ok) bad.push(`${id} ${ref}: ${c.msg}`); const e = evaluable(ref, s); if (e) textOnly.push(`${id}: ${ref}  → ${e}`); } };
 const item = (id, x) => {
+  if (x.k === 'erk') { job('run', `${id} ${x.name}`, `${x.s}\n${x.c}`); return; }
+  if (x.k === 'weg') { const c = x.s.map((y) => y[1]).filter(Boolean).join('\n'); if (c) job('weg', `${id} ${x.t}`, c); return; }
   if (x.k === 'c') { job(x.out === false ? 'run' : 'out', hash(x.c), x.c); return; }
   if (x.k === 'num') { job('num', `${id}|${x.n}|${x.tol || 1e-9}`, `ERG = ${x.m};`); return; }
   if (x.k === 'code') { for (const r of [x.r, ...(x.alt || [])]) { job('run', `${id} ${r}`, `${x.s || ''}\n${r}`); const c = check(x.r, r, { setup: x.s, alt: x.alt }); if (!c.ok) bad.push(`${id} ${r}: ${c.msg}`); const e = evaluable(r, x.s || ''); if (e) textOnly.push(`${id}: ${r}  → ${e}`); } return; }
